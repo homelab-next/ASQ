@@ -1,0 +1,7 @@
+# ASQ
+
+ASQ: Analytical Structured Questions.
+
+**Status: outline only.** Nothing is built yet. `docs/outline.md` is a first draft for the owner to review: it states what this library is for, what it owns, its records, its boundaries with the sibling libraries (HUNT, CLEAR, HARDEN, ASSESS, Strat2Task, and the new LEARN, ASQ, LOADOUT and GOALS) and a staged build plan. Like the other libraries it will produce plans and records only and will take no action.
+
+Licence: Apache-2.0.
