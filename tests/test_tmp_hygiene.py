@@ -1,0 +1,52 @@
+"""The tests leave nothing behind: every temporary folder is made by tests.support.tmp, which removes it by its exact path."""
+import os
+import re
+import subprocess
+import sys
+import unittest
+
+from .support import REPO, tmp
+
+# the contract test is the family's file, copied unchanged; its own context manager removes what it makes
+FAMILY_FILES = ("test_contract.py",)
+SLICE = ("tests.test_store", "tests.test_state", "tests.test_cli_read", "tests.test_examples", "tests.test_intake",
+         "tests.test_act", "tests.test_snapshot", "tests.test_export", "tests.test_context", "tests.test_write")
+
+
+class Hygiene(unittest.TestCase):
+    def test_no_test_makes_a_temporary_folder_except_through_the_helper(self):
+        pattern = re.compile(r"tempfile\.|mkdtemp|mkstemp|TemporaryDirectory|NamedTemporaryFile|/tmp/|/var/tmp")
+        for path in sorted((REPO / "tests").glob("*.py")):
+            if path.name in FAMILY_FILES or path.name in ("support.py", "test_tmp_hygiene.py"):
+                continue
+            with self.subTest(path.name):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    code = line.split("#")[0]
+                    # an argument that a test hands a command as a value is not a folder it makes
+                    if pattern.search(code) and '"/tmp"' not in code:
+                        self.fail(f"{path.name}:{number}: {line.strip()}")
+
+    def test_a_slice_of_the_suite_leaves_the_temporary_folder_empty(self):
+        work = tmp(self)
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO), "TMPDIR": str(work)}
+        done = subprocess.run([sys.executable, "-B", "-m", "unittest", *SLICE], cwd=REPO, env=env, capture_output=True,
+                              timeout=600)
+        self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8")[-2000:])
+        self.assertEqual(os.listdir(work), [])
+
+    def test_the_helper_removes_a_folder_when_its_test_ends(self):
+        class Probe(unittest.TestCase):
+            made = None
+
+            def test_it(self):
+                Probe.made = tmp(self)
+                (Probe.made / "x").write_text("x", encoding="utf-8")
+
+        result = unittest.TestResult()
+        Probe("test_it").run(result)
+        self.assertTrue(result.wasSuccessful())
+        self.assertFalse(Probe.made.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

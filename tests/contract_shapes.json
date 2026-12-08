@@ -167,7 +167,7 @@
    "int"
   ],
   "data.id": [
-   "NoneType"
+   "str"
   ],
   "data.of": [
    "NoneType"
@@ -185,7 +185,7 @@
    "int"
   ],
   "data.questions[].id": [
-   "NoneType"
+   "str"
   ],
   "data.questions[].n": [
    "int"

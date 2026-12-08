@@ -304,6 +304,7 @@ def _plan_rows(library, rows, snaps, date, number, seen, notes, label):
             continue
         number += 1
         ident = f"ASQ-{number:04d}"
+        result["id"] = ident
         plan.append((result, question(reading, ident, replaces, date)))
         seen[reading.content_hash] = ident
     return plan, results, cut
@@ -375,7 +376,7 @@ def run_collect(library, root, files, date, snaps):
     ordered = ordered[:INTAKE_FILES_CAP]
     seen, number = _seen(library), store.numbers["question"]
     notes, files_out, plan, results, cut = list(snaps.notes), [], [], [], bool(snaps.cut)
-    rows_left, budget = 0, INTAKE_ROWS_CAP
+    rows_left, budget, rows_out = 0, INTAKE_ROWS_CAP, 0
     for position, path in enumerate(ordered, 1):
         name, _, withheld = _name(path)
         if withheld:
@@ -403,6 +404,7 @@ def run_collect(library, root, files, date, snaps):
         if len(usable) < len(listed):
             notes.append(f"{label}: {len(listed) - len(usable)} rows are not tables and were left out")
             row["left_out"] = len(listed) - len(usable)
+            rows_out += len(listed) - len(usable)
         if len(usable) > budget:
             rows_left += len(usable) - budget
             usable = usable[:budget]
@@ -448,7 +450,8 @@ def run_collect(library, root, files, date, snaps):
             "more": left + rows_left}
     data["text"] = _text_form(data)
     document = contract.answer("collect", data, notes=_more(notes), cut=cut, private=library.private)
-    return document, contract.exit_of(document, bool(unreadable) or cut or snaps.problem or library.incomplete())
+    return document, contract.exit_of(document, bool(unreadable) or bool(rows_out) or cut or snaps.problem
+                                      or library.incomplete())
 
 
 def run_ask(library, root, row, date, snaps, replaces=None):
