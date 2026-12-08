@@ -1,0 +1,27 @@
+{
+ "answerable-by": "network-owner",
+ "asked-by": "hunt",
+ "blocks": [
+  "harden:M1042"
+ ],
+ "blocks_checked": true,
+ "catalogue": {
+  "content_sha256": "9bce87301d4b97d4893d9f9f4dfba738c6d4d0570f08ec2ec17fcdd3da5e289f",
+  "library": "harden",
+  "version": "0.1.0"
+ },
+ "content_hash": "16a08559d2c8167d01dedad9d3adeb29e0557831d386d391e51e2fc3fef7755a",
+ "created": "2026-01-02",
+ "defaults": [],
+ "due": "2026-06-30",
+ "gap_notes": [],
+ "id": "ASQ-0002",
+ "item_sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
+ "kind": "RFI",
+ "priority": "normal",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Is remote login limited to the management network?",
+ "triage": null,
+ "why": "Blocks the check of M1042 in the baseline."
+}

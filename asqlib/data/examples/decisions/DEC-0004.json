@@ -1,0 +1,11 @@
+{
+ "answer": "ANS-0006",
+ "answer_sha256": "7c226af1a77f5bb98a96eb366fc1289daffda42a3386f8ca4b1b34871ab5be5f",
+ "by": "B. Reviewer",
+ "date": "2026-04-03",
+ "decision": "accept",
+ "id": "DEC-0004",
+ "question": "ASQ-0008",
+ "reason": null,
+ "schema": "asq-decision/1"
+}

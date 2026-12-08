@@ -1,0 +1,11 @@
+{
+ "schema": "asq-ask/1",
+ "questions": [
+  {"kind": "CCIR", "text": "Which accounts are exempt from the lockout rule?", "asked-by": "clear",
+   "why": "Blocks the order that resets locked accounts.", "priority": "critical", "due": "2099-12-31",
+   "answerable-by": "identity-owner"},
+  {"kind": "FFIR", "text": "Who may approve an emergency change to the baseline?", "asked-by": "clear",
+   "why": "Blocks the escalation step of the order."},
+  {"kind": "HIR", "text": "Is the spare building inside the scope of the order?", "asked-by": "clear"}
+ ]
+}

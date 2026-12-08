@@ -1,0 +1,26 @@
+{
+ "answerable-by": null,
+ "asked-by": "clear",
+ "blocks": [],
+ "blocks_checked": false,
+ "catalogue": null,
+ "content_hash": "33391232f1e0f7e29420849b4187b2febc146433bf55f1c61c0a36866b08fd7c",
+ "created": "2026-01-05",
+ "defaults": [
+  "priority: normal (default)"
+ ],
+ "due": null,
+ "gap_notes": [
+  "kind not in the known list, kept as other",
+  "why not stated: the question names no blocker"
+ ],
+ "id": "ASQ-0006",
+ "item_sha256": null,
+ "kind": "other",
+ "priority": "normal",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Is the spare building inside the scope of the order?",
+ "triage": null,
+ "why": ""
+}

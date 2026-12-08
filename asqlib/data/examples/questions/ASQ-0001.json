@@ -1,0 +1,27 @@
+{
+ "answerable-by": "intel-desk",
+ "asked-by": "hunt",
+ "blocks": [
+  "hunt:T1003.001"
+ ],
+ "blocks_checked": true,
+ "catalogue": {
+  "content_sha256": "47faab0d7136cecb160ab0cca9683738a5ba10fa6545d7ed727d35a075b02bbf",
+  "library": "hunt",
+  "version": "0.1.0"
+ },
+ "content_hash": "33d681598173073e68b50eab613428fb4521b6023312b68a0d487e6f4675754c",
+ "created": "2026-01-02",
+ "defaults": [],
+ "due": "2026-02-01",
+ "gap_notes": [],
+ "id": "ASQ-0001",
+ "item_sha256": "5f0c1d2e3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f",
+ "kind": "PIR",
+ "priority": "high",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Which hosts of the invented estate run the credential dump tool?",
+ "triage": "collection",
+ "why": "Blocks the plan for T1003.001: no step says which hosts to hunt on."
+}

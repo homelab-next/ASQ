@@ -1,0 +1,11 @@
+{
+ "answer": "ANS-0003",
+ "answer_sha256": "e052f4763e545ffe21ca33627704f2f6c768118b7d473691628c404b60de92bf",
+ "by": "B. Reviewer",
+ "date": "2026-02-02",
+ "decision": "reject",
+ "id": "DEC-0002",
+ "question": "ASQ-0005",
+ "reason": "The answer does not say which rule.",
+ "schema": "asq-decision/1"
+}

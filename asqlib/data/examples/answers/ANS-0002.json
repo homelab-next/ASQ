@@ -1,0 +1,16 @@
+{
+ "by": "N. Owner",
+ "by_model": false,
+ "confidence": "high",
+ "date": "2026-01-25",
+ "defaults": [],
+ "evidence": [
+  "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8a9"
+ ],
+ "gap_notes": [],
+ "id": "ANS-0002",
+ "question": "ASQ-0002",
+ "question_sha256": "b1aabb0b7366775d733525d3c54512939e22723088796336be00afceeb0c7bbc",
+ "schema": "asq-answer/1",
+ "text": "Yes: remote login is limited to the management network."
+}

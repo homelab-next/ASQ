@@ -1,0 +1,25 @@
+{
+ "content_sha256": "9bce87301d4b97d4893d9f9f4dfba738c6d4d0570f08ec2ec17fcdd3da5e289f",
+ "items": [
+  {
+   "id": "M1042",
+   "kind": "technique",
+   "sections": [],
+   "sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
+   "status": "drafted",
+   "title": "An invented harden item M1042"
+  },
+  {
+   "id": "M1026",
+   "kind": "technique",
+   "sections": [],
+   "sha256": "3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+   "status": "drafted",
+   "title": "An invented harden item M1026"
+  }
+ ],
+ "library": "harden",
+ "schema": "library-catalogue/1",
+ "version": "0.1.0",
+ "vocab": {}
+}

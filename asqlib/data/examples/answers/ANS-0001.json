@@ -1,0 +1,17 @@
+{
+ "by": "A. Analyst",
+ "by_model": false,
+ "confidence": "medium",
+ "date": "2026-01-20",
+ "defaults": [],
+ "evidence": [
+  "ledger line 14",
+  "5f0c1d2e3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f"
+ ],
+ "gap_notes": [],
+ "id": "ANS-0001",
+ "question": "ASQ-0001",
+ "question_sha256": "92d2652651b269209665e3731ebd8c526ed994545e503c1a010f5d691f75d5d2",
+ "schema": "asq-answer/1",
+ "text": "Two sites run it: site A and site B."
+}

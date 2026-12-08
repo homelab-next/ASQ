@@ -1,0 +1,31 @@
+# Invented hand-off: questions an imaginary hunt library asks. Nothing here is real.
+schema = "asq-ask/1"
+
+[[questions]]
+kind = "PIR"
+text = "Which hosts of the invented estate run the credential dump tool?"
+asked-by = "hunt"
+why = "Blocks the plan for T1003.001: no step says which hosts to hunt on."
+priority = "high"
+due = "2026-02-01"
+answerable-by = "intel-desk"
+blocks = ["hunt:T1003.001"]
+triage = "collection"
+
+[[questions]]
+kind = "RFI"
+text = "Is remote login limited to the management network?"
+asked-by = "hunt"
+why = "Blocks the check of M1042 in the baseline."
+priority = "normal"
+due = "2026-06-30"
+answerable-by = "network-owner"
+blocks = ["harden:M1042"]
+
+[[questions]]
+kind = "FFIR"
+text = "Which sites are out of scope of the scheduled task hunt?"
+asked-by = "hunt"
+why = "Blocks the plan for scheduled tasks."
+priority = "low"
+blocks = ["plans:PLAN-0007"]

@@ -1,0 +1,10 @@
+{
+ "by": "A. Lead",
+ "date": "2026-01-09",
+ "due": null,
+ "id": "ASG-0002",
+ "question": "ASQ-0004",
+ "question_sha256": "0f137e0c97ee4d74b1261215de20e218af4c2a28ea0d1afc0d89820b7a8c5809",
+ "schema": "asq-assignment/1",
+ "to": "identity-owner"
+}

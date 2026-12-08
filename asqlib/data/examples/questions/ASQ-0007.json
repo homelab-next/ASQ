@@ -1,0 +1,29 @@
+{
+ "answerable-by": null,
+ "asked-by": "hunt",
+ "blocks": [
+  "hunt:T1543.003"
+ ],
+ "blocks_checked": true,
+ "catalogue": {
+  "content_sha256": "a83f72cf8188b1e1ece70a8e6fae0dc53c3c25a7b1b67ed15c11d38a16e3f244",
+  "library": "hunt",
+  "version": "0.0.9"
+ },
+ "content_hash": "1ce1bb21ddcac9545fc3c2d8a3738581784c45e1ef579bc4103d7dfc8b8a520d",
+ "created": "2026-01-06",
+ "defaults": [
+  "priority: normal (default)"
+ ],
+ "due": null,
+ "gap_notes": [],
+ "id": "ASQ-0007",
+ "item_sha256": "abababababababababababababababababababababababababababababababab",
+ "kind": "PIR",
+ "priority": "normal",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Does the scheduled task hunt cover service installs?",
+ "triage": null,
+ "why": "Blocks the plan for T1543.003."
+}

@@ -1,0 +1,18 @@
+{
+ "by": "D. Manager",
+ "by_model": false,
+ "confidence": "medium",
+ "date": "2026-02-05",
+ "defaults": [
+  "confidence: medium (default)"
+ ],
+ "evidence": [],
+ "gap_notes": [
+  "evidence not stated"
+ ],
+ "id": "ANS-0005",
+ "question": "ASQ-0008",
+ "question_sha256": "d45c53d0dc67e0c3ecc60a002e10c22f1af6fddc65ada2f45f216b67b73afcff",
+ "schema": "asq-answer/1",
+ "text": "Yes, on weekdays only."
+}

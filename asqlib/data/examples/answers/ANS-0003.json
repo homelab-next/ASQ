@@ -1,0 +1,18 @@
+{
+ "by": "P. Owner",
+ "by_model": false,
+ "confidence": "medium",
+ "date": "2026-01-26",
+ "defaults": [
+  "confidence: medium (default)"
+ ],
+ "evidence": [],
+ "gap_notes": [
+  "evidence not stated"
+ ],
+ "id": "ANS-0003",
+ "question": "ASQ-0005",
+ "question_sha256": "f7e709ca9bc7b4460fcaec78a3190d2b4291fae73868bbd3f4ecc173b51b3d56",
+ "schema": "asq-answer/1",
+ "text": "Nobody: the rule holds for everyone."
+}

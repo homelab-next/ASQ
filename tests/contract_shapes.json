@@ -1,0 +1,1309 @@
+{
+ "library-answer/1 accept": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.answer": [
+   "str"
+  ],
+  "data.answer_sha256": [
+   "str"
+  ],
+  "data.counts": [
+   "bool"
+  ],
+  "data.decision": [
+   "str"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.question": [
+   "str"
+  ],
+  "data.question_state": [
+   "str"
+  ],
+  "data.stated": [
+   "bool"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.unchanged": [
+   "bool"
+  ],
+  "data.word": [
+   "str"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 answer": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.answer_status": [
+   "str"
+  ],
+  "data.by": [
+   "str"
+  ],
+  "data.by_model": [
+   "bool"
+  ],
+  "data.confidence": [
+   "str"
+  ],
+  "data.date": [
+   "str"
+  ],
+  "data.evidence": [
+   "list"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.question": [
+   "str"
+  ],
+  "data.question_sha256": [
+   "str"
+  ],
+  "data.question_state": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 ask": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.blocks_checked": [
+   "bool"
+  ],
+  "data.gaps": [
+   "int"
+  ],
+  "data.id": [
+   "NoneType"
+  ],
+  "data.of": [
+   "NoneType"
+  ],
+  "data.questions": [
+   "list"
+  ],
+  "data.questions[]": [
+   "dict"
+  ],
+  "data.questions[].file": [
+   "str"
+  ],
+  "data.questions[].gaps": [
+   "int"
+  ],
+  "data.questions[].id": [
+   "NoneType"
+  ],
+  "data.questions[].n": [
+   "int"
+  ],
+  "data.questions[].of": [
+   "NoneType"
+  ],
+  "data.questions[].result": [
+   "str"
+  ],
+  "data.result": [
+   "str"
+  ],
+  "data.state": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 assign": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.by": [
+   "str"
+  ],
+  "data.date": [
+   "str"
+  ],
+  "data.due": [
+   "NoneType"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.question": [
+   "str"
+  ],
+  "data.question_sha256": [
+   "str"
+  ],
+  "data.question_state": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.to": [
+   "str"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 collect": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.duplicates": [
+   "int"
+  ],
+  "data.files": [
+   "list"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.questions": [
+   "list"
+  ],
+  "data.stored": [
+   "int"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "data.unreadable": [
+   "int"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 export": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.context": [
+   "dict"
+  ],
+  "data.context.generated": [
+   "str"
+  ],
+  "data.context.library": [
+   "str"
+  ],
+  "data.context.questions": [
+   "list"
+  ],
+  "data.context.questions[]": [
+   "dict"
+  ],
+  "data.context.questions[].answer": [
+   "str"
+  ],
+  "data.context.questions[].answer_by": [
+   "str"
+  ],
+  "data.context.questions[].answer_date": [
+   "str"
+  ],
+  "data.context.questions[].answer_id": [
+   "str"
+  ],
+  "data.context.questions[].answer_status": [
+   "str"
+  ],
+  "data.context.questions[].by_model": [
+   "bool"
+  ],
+  "data.context.questions[].confidence": [
+   "str"
+  ],
+  "data.context.questions[].evidence": [
+   "list"
+  ],
+  "data.context.questions[].evidence[]": [
+   "str"
+  ],
+  "data.context.questions[].id": [
+   "str"
+  ],
+  "data.context.questions[].kind": [
+   "str"
+  ],
+  "data.context.questions[].priority": [
+   "str"
+  ],
+  "data.context.questions[].state": [
+   "str"
+  ],
+  "data.context.questions[].text": [
+   "str"
+  ],
+  "data.context.schema": [
+   "str"
+  ],
+  "data.context.version": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 gaps": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.items": [
+   "list"
+  ],
+  "data.items[]": [
+   "dict"
+  ],
+  "data.items[].answerable-by": [
+   "NoneType",
+   "str"
+  ],
+  "data.items[].due": [
+   "NoneType",
+   "str"
+  ],
+  "data.items[].id": [
+   "str"
+  ],
+  "data.items[].kind": [
+   "str"
+  ],
+  "data.items[].priority": [
+   "str"
+  ],
+  "data.items[].state": [
+   "str"
+  ],
+  "data.items[].title": [
+   "str"
+  ],
+  "data.items[].type": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "data.types": [
+   "dict"
+  ],
+  "data.types.expired": [
+   "int"
+  ],
+  "data.types.no-answer": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 get": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.kind": [
+   "str"
+  ],
+  "data.missing": [
+   "list"
+  ],
+  "data.record": [
+   "dict"
+  ],
+  "data.record.answerable-by": [
+   "str"
+  ],
+  "data.record.asked-by": [
+   "str"
+  ],
+  "data.record.blocks": [
+   "list"
+  ],
+  "data.record.blocks_checked": [
+   "bool"
+  ],
+  "data.record.catalogue": [
+   "NoneType"
+  ],
+  "data.record.content_hash": [
+   "str"
+  ],
+  "data.record.created": [
+   "str"
+  ],
+  "data.record.defaults": [
+   "list"
+  ],
+  "data.record.due": [
+   "str"
+  ],
+  "data.record.gap_notes": [
+   "list"
+  ],
+  "data.record.id": [
+   "str"
+  ],
+  "data.record.item_sha256": [
+   "NoneType"
+  ],
+  "data.record.kind": [
+   "str"
+  ],
+  "data.record.priority": [
+   "str"
+  ],
+  "data.record.replaces": [
+   "NoneType"
+  ],
+  "data.record.text": [
+   "str"
+  ],
+  "data.record.triage": [
+   "NoneType"
+  ],
+  "data.record.why": [
+   "str"
+  ],
+  "data.related": [
+   "list"
+  ],
+  "data.related[]": [
+   "dict"
+  ],
+  "data.related[].id": [
+   "str"
+  ],
+  "data.related[].kind": [
+   "str"
+  ],
+  "data.related[].word": [
+   "str"
+  ],
+  "data.section": [
+   "NoneType"
+  ],
+  "data.sections": [
+   "list"
+  ],
+  "data.sections[]": [
+   "str"
+  ],
+  "data.sha256": [
+   "str"
+  ],
+  "data.staleness": [
+   "str"
+  ],
+  "data.standing": [
+   "NoneType"
+  ],
+  "data.state": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.title": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "dict"
+  ],
+  "trust.line": [
+   "str"
+  ],
+  "trust.scope": [
+   "NoneType"
+  ],
+  "trust.status": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 list": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.items": [
+   "list"
+  ],
+  "data.items[]": [
+   "dict"
+  ],
+  "data.items[].answerable-by": [
+   "NoneType",
+   "str"
+  ],
+  "data.items[].asked-by": [
+   "str"
+  ],
+  "data.items[].due": [
+   "NoneType",
+   "str"
+  ],
+  "data.items[].id": [
+   "str"
+  ],
+  "data.items[].kind": [
+   "str"
+  ],
+  "data.items[].priority": [
+   "str"
+  ],
+  "data.items[].state": [
+   "str"
+  ],
+  "data.items[].status": [
+   "str"
+  ],
+  "data.items[].title": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 reject": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.answer": [
+   "str"
+  ],
+  "data.answer_sha256": [
+   "str"
+  ],
+  "data.by": [
+   "str"
+  ],
+  "data.counts": [
+   "bool"
+  ],
+  "data.date": [
+   "str"
+  ],
+  "data.decision": [
+   "str"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.question": [
+   "str"
+  ],
+  "data.question_state": [
+   "str"
+  ],
+  "data.reason": [
+   "str"
+  ],
+  "data.stated": [
+   "bool"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.unchanged": [
+   "bool"
+  ],
+  "data.word": [
+   "str"
+  ],
+  "data.written": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-catalogue/1 catalogue": {
+  "": [
+   "dict"
+  ],
+  "content_sha256": [
+   "str"
+  ],
+  "items": [
+   "list"
+  ],
+  "items[]": [
+   "dict"
+  ],
+  "items[].action_effect": [
+   "str"
+  ],
+  "items[].id": [
+   "str"
+  ],
+  "items[].kind": [
+   "str"
+  ],
+  "items[].sections": [
+   "list"
+  ],
+  "items[].sections[]": [
+   "str"
+  ],
+  "items[].sha256": [
+   "str"
+  ],
+  "items[].state": [
+   "NoneType",
+   "str"
+  ],
+  "items[].status": [
+   "str"
+  ],
+  "items[].title": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ],
+  "vocab": [
+   "dict"
+  ]
+ },
+ "library-describe/1 describe": {
+  "": [
+   "dict"
+  ],
+  "commands": [
+   "list"
+  ],
+  "commands[]": [
+   "dict"
+  ],
+  "commands[].action_effect": [
+   "str"
+  ],
+  "commands[].arguments": [
+   "list"
+  ],
+  "commands[].arguments[]": [
+   "str"
+  ],
+  "commands[].emits": [
+   "str"
+  ],
+  "commands[].example": [
+   "list"
+  ],
+  "commands[].example[]": [
+   "str"
+  ],
+  "commands[].name": [
+   "str"
+  ],
+  "commands[].unknown": [
+   "list"
+  ],
+  "commands[].unknown[]": [
+   "str"
+  ],
+  "common_arguments": [
+   "list"
+  ],
+  "common_arguments[]": [
+   "str"
+  ],
+  "contract": [
+   "int"
+  ],
+  "exit": [
+   "dict"
+  ],
+  "exit.0": [
+   "str"
+  ],
+  "exit.1": [
+   "str"
+  ],
+  "exit.2": [
+   "str"
+  ],
+  "exit.3": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "limits": [
+   "dict"
+  ],
+  "limits.blocks": [
+   "int"
+  ],
+  "limits.deciders": [
+   "int"
+  ],
+  "limits.evidence": [
+   "int"
+  ],
+  "limits.files_per_collect": [
+   "int"
+  ],
+  "limits.gap_notes": [
+   "int"
+  ],
+  "limits.list": [
+   "int"
+  ],
+  "limits.mcp_text": [
+   "int"
+  ],
+  "limits.record_bytes": [
+   "int"
+  ],
+  "limits.rows": [
+   "int"
+  ],
+  "limits.rows_per_collect": [
+   "int"
+  ],
+  "limits.snapshot_items": [
+   "int"
+  ],
+  "limits.text": [
+   "int"
+  ],
+  "overlay": [
+   "dict"
+  ],
+  "overlay.adds": [
+   "str"
+  ],
+  "overlay.files": [
+   "list"
+  ],
+  "overlay.files[]": [
+   "str"
+  ],
+  "overlay.folder": [
+   "str"
+  ],
+  "overlay.private": [
+   "bool"
+  ],
+  "private_inputs": [
+   "list"
+  ],
+  "private_inputs[]": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "schemas": [
+   "dict"
+  ],
+  "schemas.asq-answer/1": [
+   "dict"
+  ],
+  "schemas.asq-answer/1.form": [
+   "str"
+  ],
+  "schemas.asq-answer/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-answer/1.private": [
+   "bool"
+  ],
+  "schemas.asq-ask/1": [
+   "dict"
+  ],
+  "schemas.asq-ask/1.form": [
+   "str"
+  ],
+  "schemas.asq-ask/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-ask/1.private": [
+   "bool"
+  ],
+  "schemas.asq-assignment/1": [
+   "dict"
+  ],
+  "schemas.asq-assignment/1.form": [
+   "str"
+  ],
+  "schemas.asq-assignment/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-assignment/1.private": [
+   "bool"
+  ],
+  "schemas.asq-context/1": [
+   "dict"
+  ],
+  "schemas.asq-context/1.form": [
+   "str"
+  ],
+  "schemas.asq-context/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-context/1.private": [
+   "bool"
+  ],
+  "schemas.asq-decision/1": [
+   "dict"
+  ],
+  "schemas.asq-decision/1.form": [
+   "str"
+  ],
+  "schemas.asq-decision/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-decision/1.private": [
+   "bool"
+  ],
+  "schemas.asq-question/1": [
+   "dict"
+  ],
+  "schemas.asq-question/1.form": [
+   "str"
+  ],
+  "schemas.asq-question/1.hash": [
+   "NoneType"
+  ],
+  "schemas.asq-question/1.private": [
+   "bool"
+  ],
+  "schemas.library-answer/1": [
+   "dict"
+  ],
+  "schemas.library-answer/1.hash": [
+   "NoneType"
+  ],
+  "schemas.library-answer/1.maps": [
+   "list"
+  ],
+  "schemas.library-answer/1.maps[]": [
+   "str"
+  ],
+  "schemas.library-answer/1.private": [
+   "bool"
+  ],
+  "schemas.library-catalogue/1": [
+   "dict"
+  ],
+  "schemas.library-catalogue/1.hash": [
+   "dict"
+  ],
+  "schemas.library-catalogue/1.hash.field": [
+   "str"
+  ],
+  "schemas.library-catalogue/1.hash.without": [
+   "list"
+  ],
+  "schemas.library-catalogue/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.library-catalogue/1.private": [
+   "bool"
+  ],
+  "schemas.library-describe/1": [
+   "dict"
+  ],
+  "schemas.library-describe/1.hash": [
+   "NoneType"
+  ],
+  "schemas.library-describe/1.private": [
+   "bool"
+  ],
+  "title": [
+   "str"
+  ],
+  "tools": [
+   "list"
+  ],
+  "tools[]": [
+   "dict"
+  ],
+  "tools[].command": [
+   "str"
+  ],
+  "tools[].name": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ],
+  "vocab": [
+   "dict"
+  ],
+  "vocab.action_effect": [
+   "list"
+  ],
+  "vocab.action_effect[]": [
+   "str"
+  ],
+  "vocab.answer_status": [
+   "list"
+  ],
+  "vocab.answer_status[]": [
+   "str"
+  ],
+  "vocab.confidence": [
+   "list"
+  ],
+  "vocab.confidence[]": [
+   "str"
+  ],
+  "vocab.gates": [
+   "list"
+  ],
+  "vocab.gates[]": [
+   "str"
+  ],
+  "vocab.kinds": [
+   "list"
+  ],
+  "vocab.kinds[]": [
+   "str"
+  ],
+  "vocab.libraries": [
+   "list"
+  ],
+  "vocab.libraries[]": [
+   "str"
+  ],
+  "vocab.priority": [
+   "list"
+  ],
+  "vocab.priority[]": [
+   "str"
+  ],
+  "vocab.question_kinds": [
+   "list"
+  ],
+  "vocab.question_kinds[]": [
+   "str"
+  ],
+  "vocab.sections": [
+   "dict"
+  ],
+  "vocab.sections.answer": [
+   "list"
+  ],
+  "vocab.sections.answer[]": [
+   "str"
+  ],
+  "vocab.sections.assignment": [
+   "list"
+  ],
+  "vocab.sections.assignment[]": [
+   "str"
+  ],
+  "vocab.sections.decision": [
+   "list"
+  ],
+  "vocab.sections.decision[]": [
+   "str"
+  ],
+  "vocab.sections.question": [
+   "list"
+  ],
+  "vocab.sections.question[]": [
+   "str"
+  ],
+  "vocab.standings": [
+   "list"
+  ],
+  "vocab.standings[]": [
+   "str"
+  ],
+  "vocab.states": [
+   "list"
+  ],
+  "vocab.states[]": [
+   "str"
+  ],
+  "vocab.status": [
+   "list"
+  ],
+  "vocab.status[]": [
+   "dict"
+  ],
+  "vocab.status[].means": [
+   "str"
+  ],
+  "vocab.status[].tier": [
+   "str"
+  ],
+  "vocab.status[].word": [
+   "str"
+  ],
+  "vocab.status_scope": [
+   "NoneType"
+  ],
+  "vocab.triage": [
+   "list"
+  ],
+  "vocab.triage[]": [
+   "str"
+  ]
+ }
+}

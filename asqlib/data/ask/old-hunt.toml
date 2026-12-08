@@ -1,0 +1,9 @@
+# Invented hand-off, collected against an earlier hunt snapshot so that a read with the shipped one finds it stale.
+schema = "asq-ask/1"
+
+[[questions]]
+kind = "PIR"
+text = "Does the scheduled task hunt cover service installs?"
+asked-by = "hunt"
+why = "Blocks the plan for T1543.003."
+blocks = ["hunt:T1543.003"]

@@ -1,0 +1,23 @@
+{
+ "answerable-by": null,
+ "asked-by": "hunt",
+ "blocks": [],
+ "blocks_checked": false,
+ "catalogue": null,
+ "content_hash": "de90214937e093ad4e30db92ba95a573bc9a59f34ebb804781b10f4b441c2c8b",
+ "created": "2026-02-03",
+ "defaults": [
+  "priority: normal (default)"
+ ],
+ "due": null,
+ "gap_notes": [],
+ "id": "ASQ-0009",
+ "item_sha256": null,
+ "kind": "FFIR",
+ "priority": "normal",
+ "replaces": "ASQ-0003",
+ "schema": "asq-question/1",
+ "text": "Which sites are out of scope of the scheduled task hunt, and why?",
+ "triage": null,
+ "why": "Blocks the plan for scheduled tasks."
+}

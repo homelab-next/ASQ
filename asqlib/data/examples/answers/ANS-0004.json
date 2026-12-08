@@ -1,0 +1,18 @@
+{
+ "by": "draft-model",
+ "by_model": true,
+ "confidence": "low",
+ "date": "2026-02-10",
+ "defaults": [
+  "confidence: low (default for a model's answer)"
+ ],
+ "evidence": [],
+ "gap_notes": [
+  "evidence not stated"
+ ],
+ "id": "ANS-0004",
+ "question": "ASQ-0007",
+ "question_sha256": "3d3404837a0aa27505c6dc19aaecbb7f6de0717aef5b2a31a7815fcbf736a74f",
+ "schema": "asq-answer/1",
+ "text": "Probably yes: the hunt reads the service install events."
+}

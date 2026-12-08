@@ -1,0 +1,21 @@
+{
+ "answerable-by": "identity-owner",
+ "asked-by": "clear",
+ "blocks": [],
+ "blocks_checked": false,
+ "catalogue": null,
+ "content_hash": "e2acd83f3e232c1f70ef763e47c7fbaf4adcb60edac8296e4439c947466bef9f",
+ "created": "2026-01-05",
+ "defaults": [],
+ "due": "2099-12-31",
+ "gap_notes": [],
+ "id": "ASQ-0004",
+ "item_sha256": null,
+ "kind": "CCIR",
+ "priority": "critical",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Which accounts are exempt from the lockout rule?",
+ "triage": null,
+ "why": "Blocks the order that resets locked accounts."
+}

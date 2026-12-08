@@ -1,0 +1,23 @@
+{
+ "answerable-by": null,
+ "asked-by": "clear",
+ "blocks": [],
+ "blocks_checked": false,
+ "catalogue": null,
+ "content_hash": "77c9376a2b1142fce8b00a75e57ffc8c3aecc17e91ace47a25d13c3f48a2920f",
+ "created": "2026-01-05",
+ "defaults": [
+  "priority: normal (default)"
+ ],
+ "due": null,
+ "gap_notes": [],
+ "id": "ASQ-0005",
+ "item_sha256": null,
+ "kind": "FFIR",
+ "priority": "normal",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Who may approve an emergency change to the baseline?",
+ "triage": null,
+ "why": "Blocks the escalation step of the order."
+}

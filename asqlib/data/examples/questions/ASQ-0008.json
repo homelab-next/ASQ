@@ -1,0 +1,21 @@
+{
+ "answerable-by": "duty-manager",
+ "asked-by": "A. Lead",
+ "blocks": [],
+ "blocks_checked": false,
+ "catalogue": null,
+ "content_hash": "33241215cee3d188b0c220848479856763a58214811c9427105bb6d36fa054da",
+ "created": "2026-02-02",
+ "defaults": [],
+ "due": "2099-01-01",
+ "gap_notes": [],
+ "id": "ASQ-0008",
+ "item_sha256": null,
+ "kind": "RFI",
+ "priority": "normal",
+ "replaces": null,
+ "schema": "asq-question/1",
+ "text": "Does the on-call rota cover weekends?",
+ "triage": null,
+ "why": "Blocks the escalation plan."
+}
