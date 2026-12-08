@@ -42,6 +42,28 @@ class Made(unittest.TestCase):
             for r in s.records[kind].values():
                 self.assertEqual(r.fields[field], s.records[target][r.fields[target]].sha256, r.id)
 
+    def test_the_examples_lint_with_no_problem_and_only_the_notes_listed_here(self):
+        from asqlib import lint
+        problems, notes = lint.check_folder(str(EXAMPLES), as_of="2026-12-08")
+        self.assertEqual(problems, [])
+        # the one expected note: without a snapshot the staleness of the three checked questions is not known (Q42, per folder)
+        self.assertEqual(notes, ["Q42 questions: 3 checked question(s) with no snapshot supplied for their library: "
+                                 "staleness is not known"])
+        hunt = str(REPO / "asqlib" / "data" / "catalogues" / "hunt-example.json")
+        problems, notes = lint.check_folder(str(EXAMPLES), [hunt], "2026-12-08")
+        self.assertEqual(problems, [])
+        self.assertEqual([n.split(":")[0] for n in notes], ["Q42 questions/ASQ-0007.json", "Q42 questions"])
+        code, found, _ = run_json(["check", "--as-of", "2026-12-08"])
+        self.assertEqual((code, found["data"]["problems"], found["data"]["notes"]), (3, 0, 1))
+
+    def test_the_states_shown_for_the_examples_are_the_checkers_derived_states(self):
+        from asqlib import lint
+        for as_of in (None, "2026-01-15", "2026-12-01"):
+            argv = ["list", *(["--as-of", as_of] if as_of else [])]
+            code, found, _ = run_json(argv)
+            shown = {row["id"]: row["state"] for row in found["data"]["items"]}
+            self.assertEqual(shown, lint.derive_states(str(EXAMPLES), as_of))
+
     def test_nothing_stored_is_computed(self):
         for path in EXAMPLES.rglob("*.json"):
             text = path.read_text(encoding="utf-8")

@@ -5,8 +5,9 @@ library only and shares no code with the library it checks: the canonical JSON, 
 the IDs and the derived states are all stated again here.
 
     check_folder(path, catalogues=(), as_of=None) -> (problems, notes)
+    check_files({path inside the folder: text})   -> (problems, notes)   (a folder as it would be: the write guard)
     derive_states(path, as_of=None)               -> {question id: state}
-    check_answer(document, path, as_of=None)      -> problems     (a library-answer/1 document)
+    check_answer(document, path, as_of=None, catalogues=()) -> problems  (a library-answer/1 document)
     check_context(document, path, as_of=None)     -> problems     (an asq-context/1 document)
     python3 -m asqlib.lint --data DIR [--catalogue FILE]... [--as-of D] [--json]
 

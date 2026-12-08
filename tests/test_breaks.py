@@ -168,6 +168,20 @@ class Breaks(unittest.TestCase):
         data = self.copy("duplicate-id")
         write.guard(str(data), clean_world())      # the old problem is not the write's
 
+    def test_every_answer_over_a_scenarios_folder_goes_through_the_checker_and_shows_derived_states(self):
+        from .support import inproc, shown_states
+        for name, data in self.folders.items():
+            for as_of in (None, "2026-12-08"):
+                extra = ["--as-of", as_of] if as_of else []
+                for argv in (["list"], ["gaps"], ["export", "--for", "hunt", "--as-of", as_of or "2026-12-08"]):
+                    with self.subTest(scenario=name, argv=argv, as_of=as_of):
+                        code, found, _ = inproc([*argv, *([] if argv[0] == "export" else extra), "--data", str(data)])
+                        self.assertIn(code, (0, 1, 3))
+                        if found["ok"]:
+                            derived = lint.derive_states(str(data), as_of)
+                            for ident, state in shown_states(found).items():
+                                self.assertEqual(state, derived[ident], ident)
+
     # -- what a command prints ----------------------------------------------------------------------------------------
 
     def printed(self, name, decided=False):
