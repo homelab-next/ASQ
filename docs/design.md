@@ -174,10 +174,10 @@ The export document produced by `asq export --for TOKEN`. Fields:
 | `schema` | string | `"asq-context/1"` |
 | `library` | string | the target library's token |
 | `version` | string | the emitting library's version |
-| `generated` | string | `YYYY-MM-DD`, supplied by the caller |
-| `questions` | list of tables | each `{id, kind, text, priority, answer, answer_status, answer_by, answer_date, confidence, evidence}` |
+| `generated` | string or null | `YYYY-MM-DD`: the `--as-of` date the caller supplied; null when none was given (nothing reads a clock), and the answer's notes say so |
+| `questions` | list of tables | each `{id, kind, text, priority, answer, answer_status, answer_by, answer_date, confidence, evidence, state, answer_id, by_model}` |
 
-Accepted-stated answers are marked `"answer_status": "stated"`. Unaccepted answers are labelled
+`state` is the question's derived state, `answer_id` the answer shown and `by_model` whether a model drafted it. Accepted-stated answers are marked `"answer_status": "stated"`. Unaccepted answers are labelled
 `"answer_status": "suggested"`. ASQ never writes into the private overlay or any library: a person or the host
 places the file.
 
@@ -382,7 +382,10 @@ No record stores a `state` field. Lifecycle state is COMPUTED on every read from
 
 A winning decision is the non-stale decision on an answer with the later `date`, then the higher DEC number. An answer
 whose `question_sha256` is not the question's current hash is stale: it and its decisions count for nothing and are
-reported. Without `--as-of` no question is `expired` and the answer says in `notes` that expiry was not checked.
+reported. Without `--as-of` no question is `expired` and the answer says in `notes` that expiry was not checked. Every answer that shows a state says it (`ask` included); every answer that shows `accepted-stated` or `rejected-stated`
+says "stated". An assignment written against another version of the question still gives `assigned` and is served with a
+stale note: the stale rule above is for answers and their decisions. A writing command run with no `--data` writes nothing and
+names the ID it would take (`written: false`).
 
 A hand-edited record cannot raise a state because states are derived, not read: adding a field to a JSON
 file does not change the computed state.

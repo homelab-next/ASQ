@@ -12,11 +12,11 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
 1. **The default data.** Without `--data` the shipped invented examples are read (`private: false`); with it the answer says
    `private: true`. `ask`, `collect`, `assign`, `answer`, `accept` and `reject` without `--data` write nothing and say which ID
    they would take (`written: false`), still refusing what they would refuse; this lets `describe` carry an example of each.
-2. **Two hashes.** Design 1.1 says `content_hash` is "the SHA-256 of the canonical JSON of the question's fields" and 1.2/1.3 say
-   `question_sha256` is "of the question's canonical JSON". `content_hash` is the hash of the duplicate key,
-   `{kind, text (folded), blocks (sorted)}`, so a duplicate is exactly a question with the same `content_hash`; `question_sha256`
-   and `answer_sha256` are the hash of the record's canonical JSON over the keys the schema defines (a hand-added key changes
-   neither the hash nor any state; a hand edit of a defined field makes what is bound to it stale).
+2. **One hash of a question (R1, R2).** `content_hash` is the SHA-256 of the canonical JSON of the sixteen fields of design 1.1 (the
+   record without `content_hash`); it is the question's hash, so `question_sha256` of an assignment and an answer is that value.
+   `answer_sha256` is over the twelve fields of design 1.3. A key that is not one of them changes no hash and no state; a hand
+   edit of a listed field makes the hash not recompute (Q05) and what is bound to it stale. A duplicate is found by (kind, folded
+   text, sorted blocks), computed when needed, not by a hash.
 3. **`--date` is required** on `ask`, `collect`, `assign`, `answer`, `accept` and `reject`. Design 1.1 says `created` is "supplied
    by the caller" but the commands name no argument for it on `ask` and `collect`; nothing here reads a clock.
 4. **A person's arguments are checked, a file's rows degrade.** Design 2.4 says nothing is refused, but a typo on the command line
@@ -31,18 +31,17 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
    `ask --replaces ASQ-NNNN` and a `replaces` key of a hand-off row were added. On `ask`: not a stored question is exit 2
    (`unknown-id`, with the nearest); one already replaced is exit 1; in a hand-off row either is read as none with a gap note. A
    replacement of a replacement names which of them it replaces.
-7. **The `blocks` check.** LEARN's 4.6 rule as design 2.7 restates it: an entry is split at the first `:`; the part after it is
+7. **The `blocks` check (R6).** LEARN's 4.6 rule as design 2.7 restates it: an entry is split at the first `:`; the part after it is
    split at every character not in `A-Z a-z 0-9 . _ : @ -`, one trailing `.` stripped from each piece, and each piece equal to an
-   item ID of the snapshot (same case) is a match; the token is compared without regard to case. One match: checked. None or
-   several: the gap notes of 2.7. No snapshot for the token: the defaults row. The design stores one `item_sha256` and one
-   `catalogue`, so a question with MORE THAN ONE `blocks` entry is never checked (`blocks: not checked (more than one entry: one
-   item hash is stored)`), though each entry that has a snapshot still gets its gap note; an entry with no `:` is
-   `blocks: not checked (an entry is not of the form <token>:<id>)`. A question with no `blocks` has no row.
-8. **Staleness of a checked question** needs the item ID, which is not a stored field: it is found again by matching `blocks[0]`
+   item ID of the snapshot (same case) is a match; the token is compared without regard to case. Each entry has its own row in
+   `block_checks` (`ref`, `checked`, `catalogue`, `item_sha256`, `reason`): one match is checked; none or several give the gap
+   notes of 2.7; no snapshot for the token gives the defaults row; an entry with no `:` is
+   `blocks: not checked (an entry is not of the form <token>:<id>)`. A question with no `blocks` has `block_checks: []`.
+8. **Staleness of a checked reference** is read from its row (`ref`, `catalogue.library`, `item_sha256`): the reference is matched again
    against the snapshot on the read. No match is `stale: the item is no longer in the <token> catalogue` (not known when the
    snapshot was cut or has items left out); more than one match is stale with a "person must choose" note; one match with
-   another hash is `stale: the target content has changed since this question was written`. `get`, `list` and `gaps` take
-   `--catalogue` (design 7.1 gives them none, 2.7 needs it). The MCP tools take none, so they always say not known.
+   another hash is `stale: the target content has changed since this question was written`. With several checked rows the worst
+   word is the question's. `get`, `list` and `gaps` take `--catalogue`. The MCP tools take none, so they always say not known.
 9. **When a read or write exits 3.** A note about the data folder (a file left out, a duplicate ID, an unknown key, a missing or
    mistyped field, a reference to a record that is not stored), a snapshot that could not be read, a cut, a hand-off row that is
    not a table, or a stale answer, assignment or decision on the record that is read. A gap note stored on a new question is
@@ -62,13 +61,13 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
     the latest (highest number) current answer, or the one `--answer ANS-NNNN` names (not a current answer of that question is
     exit 2 with its current answers). A question with no current answer is exit 1 (`rejected`).
 14. **Decisions.** `accept` of a superseded question is exit 1 (the question that replaces it is named); `reject` of one is written
-    with a note that it counts for nothing. Design 1.4 says `reason` is null for an accept, 4.1 gives `accept` an optional
-    `--reason`: it is stored when given. Deciding the same word again on an answer a decision of that word already counts for
+    with a note that it counts for nothing. `reason` of an accept is optional (R4): stored when given, else null. Deciding the same word again on an answer a decision of that word already counts for
     writes nothing, exits 0 and names the decision (owner question 5, default yes); the opposite word writes a new decision and
-    the later date (then the higher number) counts. A model's answer may be accepted by a person: the answer says so in a note.
-15. **A stale answer or assignment.** An assignment is bound to the question's hash (1.2) but 5.1 does not say whether a stale one
-    assigns: it does not. A stale answer and the decisions on it count for nothing and are listed as `stale` among the question's
-    related records.
+    the later date (then the higher number) counts. A model's answer may be accepted by a person (R5): the decision is `accepted-stated`, the answer keeps
+    `by_model: true`, and an export entry is `stated` with `by_model: true` and a note that a model drafted it.
+15. **A stale answer or assignment (R11).** A stale answer and the decisions on it count for nothing and are listed as `stale` among the
+    question's related records. A stale assignment still makes `assigned`, as the table of 5.1 says (it names the question), and is
+    served with a note: the table's stale rule is for answers.
 16. **Standings of a decision**: `counts`, `outweighed`, `stale` (its answer's hash differs, or its answer is stale),
     `superseded` (its question is), `orphan` (names no stored answer, or an answer of another question), `unrecognised`.
 17. **Trust.** A question is `skeleton` while it has no current answer and `drafted` after; every other record is `drafted`.
@@ -80,9 +79,8 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
     rows say which).
 19. **Export.** Design 7.1 says the answer is `library-answer/1`, decisions.md says it prints an `asq-context/1` document: the
     answer's `data.context` is the document, and `--document` prints it alone. The document's `generated` is the `--as-of` date or
-    null (a note says so: nothing reads a clock). A question with several answers shows the accepted one (the later accept), else
-    the latest current one. Superseded questions and stale answers are left out, with a note for the stale. Each entry adds
-    `state`, `answer_id` and `by_model` to the fields of 1.6. At most 200 questions; the rest are counted. `asked-by` is compared
+    null (a note says so: nothing reads a clock) (R10). A question with several answers shows the accepted one (the later accept), else
+    the latest current one. Superseded questions and stale answers are left out, with a note for the stale. Each entry holds the fields of 1.6 (R9): the ten, `state`, `answer_id` and `by_model`. At most 200 questions; the rest are counted. `asked-by` is compared
     case-folded.
 20. **The danger screen** lives in `asqlib/danger.py` (the rows of LEARN's, without its `changes-state` row), not in
     `rules/danger.toml` (design 8.3): it reads no file at run time and cannot be left unloaded. The pinned public vocabulary and
@@ -99,12 +97,13 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
 23. **Two files with one ID** (1.8): neither is served; `get` of the ID is exit 1; the number still counts for the next ID (as
     does the number in the name of a file left out); any write is exit 1 until a person removes one, said before anything is
     written.
-24. **The checker hook.** `asqlib/checkhook.py: check_before_write(folder_view) -> list[str]` returns `[]` for now.
-    `folder_view` is a dict from a path inside the data folder (`questions/ASQ-0001.json`) to the text of that file, for the four
-    record folders, with the records about to be written put in: the folder as it would be. It is called once for each write
-    command, before the first record of the command is written, never by a read or a dry run. When it returns lines it is called
-    once more with the folder as it is, and only the lines the folder did not already have refuse the write (exit 1
-    `rejected`, `error.problems`, nothing written); a damaged folder is not made to refuse every later write.
+24. **The checker hook (R22).** `asqlib/checkhook.py: check_before_write(folder_view) -> list[str]` runs the independent checker
+    (`lint.check_files`) over `folder_view`, a dict from a path inside the data folder (`questions/ASQ-0001.json`) to the text of that
+    file, for the four record folders, with the records about to be written put in: the folder as it would be. It returns the HARD
+    problems only. It is called once for each write command, before the first record of the command is written, never by a read or
+    a dry run. When it returns lines it is called once more with the folder as it is, and only the lines the folder did not
+    already have refuse the write (exit 1 `rejected`, `error.problems`, nothing written); a damaged folder is not made to refuse
+    every later write. `asq check` runs the same checker over a folder.
 25. **The overlay** (docs/context.md): `asq/catalogues/<token>.json` (as `--catalogue`; the command line wins for a library),
     `asq/deciders.toml` (when it is there, `--by` of `accept` and `reject` must be a listed name; a file that cannot be read names
     no one) and `asq/routing.toml` (`[routing]` kind = "role": `assign` to another role adds a note, never a refusal and never fills
@@ -112,11 +111,11 @@ state `question_state` (R19, the `<thing>_state` rule); the overlay reads only `
 26. **The MCP server** re-reads the data folder on every call (a record written meanwhile shows at once), enforces 600 calls a
     minute with a monotonic clock in the server process only (a clock never reaches an output byte), and its tools take `as_of`
     and, for `asq_list`, `for_library` and `answerable_by`. No tool records anything, takes a person's name, a path or a folder.
-27. **Scenarios** (`asq scenarios`, `asqlib/data/scenarios/`): twelve runs with the exit of every step, notes and text each
-    answer must or must not hold, hand edits (a changed question or answer, two files with one ID) for what only a person can do,
-    and the states and standings the run must end in. Design 12.4 names a break of the stored folder that an independent checker
-    must refuse; there is no checker yet (another author writes it), so the breaks are hand edits whose effect on the states is
-    held by the expected states and standings. `over-cap` is held by `tests/test_bounds.py` (101 files need no folder of files).
+27. **Scenarios** (`asq scenarios`, `asqlib/data/scenarios/`): twelve runs with the exit of every step, notes and text each answer must or
+    must not hold, hand edits (a changed question or answer, two files with one ID) for what only a person can do, and the states
+    and standings the run must end in. The deliberate breaks of design 12.4 are held by `tests/test_breaks.py`: on the end state of
+    every scenario more than thirty breaks are each refused by the independent checker and by the write guard, and the output
+    breaks by `check_answer` and `check_context`. `over-cap` is held by `tests/test_bounds.py`.
 28. **The example folder** is made by running the library (`tests/make_examples.py`, byte-compared by a test); it covers every
     state: `ASQ-0001` answered (expired with an `--as-of` after 2026-02-01), `0002` and `0008` accepted-stated (`0008` after a
     reject and a later accept of another answer), `0003` superseded, `0004` assigned, `0005` rejected-stated, `0006` and `0009`
@@ -190,43 +189,107 @@ export); "not checkable" says why.
 
 Where the design is silent or contradicts itself, and the reading taken. A problem only where the design clearly says so.
 
-1. **What a question's hash is.** 1.1 says `content_hash` is over "the question's fields", 1.2 and 1.3 that `question_sha256`
-   is over "the question's canonical JSON". Read: both are one value, the hash over every key the schema defines except
-   `content_hash`. A hash over the original fourteen fields only (before 2.7 added three) is accepted with a note. An
-   answer bound to either that value or the hash of the whole record is current.
-2. **Answer hash.** Over the keys the answer schema defines; an unknown key changes nothing and is a note.
+1. **What a question's hash is (R1).** One value: the hash over the sixteen fields of design 1.1, stored as `content_hash` and bound by
+   `question_sha256`. The fourteen-field and whole-record readings the checker once accepted are gone.
+2. **Answer hash (R2).** Over the twelve fields of design 1.3; an unknown key changes nothing and is a note.
 3. **Which fields may be missing.** The design lists all fields, but "nothing required or refused". Missing `text`, `why`,
    `asked-by` (null or empty, with their gap note) are not problems. Missing `kind`, `priority`, `blocks`, `due`, `replaces`,
    `created`, `content_hash`, `answerable-by` is a problem; missing `defaults`, `gap_notes`, `triage` or the three 2.7
    fields is a note.
-4. **Unknown vocabulary words.** Kind: the design says kept as `other`, so a stored unknown kind is a problem. Priority,
-   confidence and triage: no rule, so a note. A decision word outside accept/reject is a problem.
-5. **`accept` and its reason.** 1.4 says `reason` is null for accept, 4.1 lets `asq accept` take `--reason`. A reason on an
-   accept is a note; reject without a reason is a problem.
-6. **Model answers.** 1.3 says `by_model` answers are "always suggested"; 5.1 and Q44 let a person's accepting decision
-   make one accepted-stated. Read: after such a decision either mark is accepted for it; with none, `stated` is a problem.
+4. **Unknown vocabulary words (R3).** Kind: kept as `other` with a note and never refused, so a stored unknown kind is a note. Priority,
+   confidence and triage: a note. A decision word outside accept/reject is a problem.
+5. **`accept` and its reason (R4).** Optional text or null for an accept, neither is a note; reject without a reason is a problem.
+6. **Model answers (R5).** A person's accept makes one `accepted-stated`; it keeps `by_model: true`; the export is `stated` and says a model
+   drafted it. With no decision, `stated` is a problem.
 7. **Several answers on one question** and which one an export shows: silent. An entry must equal some stored answer of
    the question; `stated` only if that answer's decision stands and the question is accepted-stated.
 8. **"Stale answer" in the state table.** Read as: an answer bound to an old hash counts for nothing in every row
    (answered, rejected-stated, accepted-stated), as 5.1 says in its last paragraph.
 9. **A decision on a superseded question** counts for nothing and gives no note: the table says so, it is not a fault.
 10. **Dates in a rival decision** that are not dates sort first (lowest); the DEC number then decides.
-11. **Assignments.** A stale assignment (hash differs) is a note; an assignment of any hash still makes `assigned`.
-12. **Blocks with several entries.** `blocks_checked` and `item_sha256` are single. Read: checked means a catalogue object
-    and an item sha of one of the entries of the catalogue's library; an entry of another library is a note.
+11. **Assignments (R11).** A stale assignment (hash differs) is a note; an assignment of any hash still makes `assigned`.
+12. **Blocks with several entries (R6).** One row of `block_checks` for each entry, in order; a checked row proves itself (catalogue of the
+    entry's library, an item hash), an unchecked row has a reason.
 13. **Same snapshot, different item.** When the supplied snapshot has the same `content_sha256` the question names and the
     item is missing or differs, that contradicts Q40 and is a problem; a later snapshot gives a stale note (2.7).
-14. **No snapshot on a read.** A note per folder (Q42), so a folder with a checked question exits 3 without `--catalogue`.
-15. **Duplicates (2.5/Q06) with no text.** Two questions with no text and one kind are a note, not a duplicate: "text not
-    stated" is not content.
+14. **No snapshot on a read (R7).** One note for the folder (Q42), so a folder with a checked question exits 3 without `--catalogue`;
+    the library says it once in an answer.
+15. **Duplicates (2.5/Q06) with no text (R12).** Two questions with no text and one kind are duplicates, as the design says: the rule is
+    on (kind, folded text, sorted blocks), whatever the text.
 16. **`--as-of` in `check_answer`.** With none given, a shown state needs a note that expiry was not checked, and a shown
     `expired` is accepted when the question has a date due (the checker cannot know the date).
 17. **Tab and newline.** A stored tab or newline is a problem (family ruling); text not equal to its one-line reading is a
     note, because the design says "folded before display", not before storing.
-18. **Paths in text.** A record's text may mention a path (it is data the danger screen reads); in an output only a machine
-    path (home, temporary, data folder, working folder) or a prefix such as `/home/` is a problem.
+18. **Paths in text (R18).** A record's text may mention a path (it is data the danger screen reads); in an output only this machine's
+    places (home, temporary, data folder, working folder, a user folder of a drive) are a problem. Evidence is stricter (R17): a
+    slash anywhere is a path, four dotted numbers are a host address.
 19. **`asq-context/1` entries.** Missing questions that were asked by the library and have an answer are not a problem
     (silent on stale or superseded ones); a question not asked by that library is.
 20. **Gaps in numbering** are kept by design (1.8): never reported.
 21. **Q07 versus unknown keys.** `state`, `trust_status`, `stale` are problems at any depth; `reviewed` and `tested` as keys
     too (anti-goal: a data file claiming status). Any other extra key is a note.
+
+## Reconciliation: who was wrong
+
+Made 2026-12-08 when the library (stages A and B), the independent checker, the example data and the design were set side by side
+(the model is LEARN's R1 to R21). Each ruling is judged from the design text; docs/decisions.md overrides; where the design was silent
+or contradicted itself it was amended (docs/design.md) and the ruling recorded in docs/decisions.md. `tests/test_rulings.py` holds one
+test for each.
+
+- **R1. The question's hash.** Design 1.1 said `content_hash` is over "the question's fields", 1.2 and 1.3 that `question_sha256` is over
+  "the question's canonical JSON". The library made `content_hash` the duplicate key and the hash of the whole record another value;
+  the checker accepted three readings. Both were wrong; the design now lists the sixteen fields and says it is the ONE hash.
+- **R2. The answer's hash.** Both agreed (twelve keys) but the design did not say: it does now.
+- **R3. An unknown kind.** decisions.md: kept as `other` with a note, never refused. The checker was wrong (a hard problem); now a note.
+- **R4. Accept's `reason`.** Optional text or null. The checker was wrong (a note); the library was right.
+- **R5. A model's answer a person accepted.** The library was right (`accepted-stated`, `by_model` kept); the export lacked the sentence
+  that a model drafted it (library wrong: now a note) and the checker took an accepted model answer shown as suggested for fine
+  (checker wrong: it is `stated`).
+- **R6. A question with several `blocks`.** The library never checked it (one hash per question): wrong. `block_checks`, one row for
+  each reference with its own result and reason (design 2.7 amended).
+- **R7. Q42.** One note per folder when no snapshot is supplied for a checked question (the checker's reading kept; the library's
+  per-answer note is the same fact). Both right; the design says so.
+- **R8. The confidence default row.** The checker did not know the library's wording for a model's answer: wrong; both are the design's.
+- **R9. Export entry fields.** The checker refused `state`, `answer_id` and `by_model` as unknown keys: wrong; the design lists them.
+- **R10. `generated` of an export.** Null when no `--as-of` was given (nothing reads a clock): the checker called it not a date, wrong.
+- **R11. A stale assignment.** Design 5.1's table says a stored assignment naming the question gives `assigned`; the library (and the
+  oracle) did not count a stale one: wrong. It assigns and is noted.
+- **R12. Duplicates with no text.** The design's rule is on the triple whatever the text: the checker made it a note, wrong.
+- **R13. A dry run.** It names the ID it would take; the checker took that for a record shown but not stored: wrong.
+- **R14. The expiry note.** Any answer that shows a state without `--as-of` says expiry was not checked (5.1): `ask` did not: wrong.
+- **R15. The word "stated".** `gaps` and `export` showed `rejected-stated` states with no note (Q10): the library was wrong.
+- **R16. An answer's status in `get`.** Only in the text form: a reader of the JSON could not see `suggested` (Q13): the library was wrong;
+  `data.answer_status` added.
+- **R17. Evidence.** The checker let `a/b` and an address through while the library refuses them: the checker was wrong (too lenient).
+- **R18. Paths in an output.** The checker called a drive path a problem in any text: wrong; only this machine's places.
+- **R19. Two files with one ID.** The second file has another name; the checker did not read it: wrong. It reads `PREFIX-NNNN*.json`.
+- **R20. The `library` of an export** is whoever asked (token, role or name): the checker wanted a lower-case token: wrong.
+- **R21. A cut or withheld entry.** An export entry's text may be cut or withheld; the checker took it for another answer: wrong.
+- **R22. Every write is checked.** `asqlib/checkhook.py` runs the checker; a hard problem a write would ADD refuses it (exit 1, the checker's
+  reasons, nothing written); `asq check` runs it alone.
+
+## The two lists of design points agree
+
+The builder's list above (30) and the checker's (21) were reconciled point by point:
+
+| Checker | Builder | Outcome |
+|---|---|---|
+| 1, 2 | 2 | one hash of a question, one of an answer (R1, R2) |
+| 3 | 4, 5 | a missing field is a note on a read and a problem in a stored record; a write never makes one |
+| 4 | 4, 5 | an unknown kind is `other` with a note (R3); other words: a note |
+| 5, 6 | 14 | R4, R5 |
+| 7 | 19 | the accepted answer, else the latest current one; an entry must be a stored answer of the question |
+| 8, 9 | 15, 14 | a stale answer counts for nothing; a decision on a superseded question counts for nothing |
+| 10 | 14 | a date that is not a date sorts first, then the DEC number |
+| 11 | 15 | R11: the checker was right |
+| 12, 13 | 7, 8 | R6 |
+| 14 | 8, 10 | R7 |
+| 15 | 5, 22 | R12: the library was right |
+| 16 | 10 | without `--as-of` a shown state needs the expiry note (R14) |
+| 17 | 5 | a stored tab or newline is a problem; text not equal to its one-line reading is a note |
+| 18 | 20 | R18 |
+| 19 | 19 | an entry is a question the library asked and that has a current answer |
+| 20 | 23 | numbering gaps are kept, never reported |
+| 21 | 2, 20 | `state`, `trust_status` and `stale` at any depth are problems; `reviewed` and `tested` as keys too |
+
+The outcome is folded into the design: 1.1 (the hash), 1.3, 1.4, 1.6, 2.5, 2.7, 3.3, 4.1, Q05, Q09, Q40 to Q43 and 12.1.
