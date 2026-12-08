@@ -24,7 +24,7 @@ and every test makes its folders through `tests/support.py`, which removes each 
 
 ## The fuzz
 
-`ASQ_FUZZ=N` sets how many seeds (default 70, about 15 seconds), `ASQ_FUZZ_START=K` the first seed; with
+`ASQ_FUZZ=N` sets how many seeds (default 70), `ASQ_FUZZ_START=K` the first seed; with
 `ASQ_FUZZ` set the run prints the share of each exit code at the end. A seed makes hostile hand-off files (TOML and JSON, cut,
 mistyped, with hidden characters, look-alike letters, planted instructions, over-long texts, addresses in the documentation
 ranges), maybe a catalogue snapshot, and hostile arguments, drives them through `collect`, `ask`, `assign`, `answer`, `accept`,
@@ -32,7 +32,12 @@ ranges), maybe a catalogue snapshot, and hostile arguments, drives them through 
 aside), every answer in the envelope of the contract, the states shown equal those of `tests/oracle.py` as of three dates, and
 the same files in the reverse order store the same bytes.
 
-## Not tested here
+## The independent checker
 
-The independent checker is written by another author from the design alone; `checkhook.check_before_write` is the one place it is
-wired in later. Its tests are not in this repository yet.
+`asqlib/lint.py` is written from the design alone (`tests/test_lint*.py` and `tests/lintdata.py`, a clean folder built by hand,
+are its tests; an AST test holds that it imports only the standard library and no `asqlib` module). It is wired in three ways:
+`checkhook.check_before_write` (every write is checked before it is kept), `asq check`, and the tests: every `--json` answer of
+`tests.support.inproc` and `run_json` goes through `lint.check_answer`, every export through `lint.check_context`, and every
+state shown must equal `lint.derive_states`. `tests/test_rulings.py` holds one test for each ruling of the reconciliation
+(docs/decisions.md). The scenarios' deliberate breaks must be refused by the checker (`tests/test_breaks.py`), and the fuzz
+asserts that the folder lints with no hard problem after every command.

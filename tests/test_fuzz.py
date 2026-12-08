@@ -11,10 +11,10 @@ import os
 import sys
 import unittest
 
-from asqlib import scenarios
+from asqlib import lint, scenarios
 from . import oracle
 from .randomask import Generator
-from .support import inproc, release, tmp
+from .support import inproc, release, shown_states, tmp
 
 SEEDS = int(os.environ.get("ASQ_FUZZ", "70"))
 START = int(os.environ.get("ASQ_FUZZ_START", "0"))
@@ -48,6 +48,16 @@ class Run:
             found = scenarios.envelope_problems(document)
             assert not found, f"{said}: {found}"
         assert code in ok, f"{said}: exit {code} not in {ok}: {str(document)[:400]}"
+        if "--data" in argv:
+            folder = argv[argv.index("--data") + 1]
+            # the folder lints without a hard problem after every command, and every shown state is the checker's derived one
+            problems, _ = lint.check_folder(str(folder))
+            assert not problems, f"{said}: the folder no longer lints: {problems[:3]}"
+            as_of = argv[argv.index("--as-of") + 1] if "--as-of" in argv else None
+            derived = lint.derive_states(str(folder), as_of)
+            for ident, state in shown_states(document).items():
+                assert ident not in derived or derived[ident] == state or (as_of is None and state == "expired"), \
+                    f"{said}: {ident} is shown as {state}, the checker derives {derived[ident]}"
         return code, document
 
 

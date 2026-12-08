@@ -42,6 +42,8 @@ COMMANDS = (
      "action_effect": "read-only", "example": ["list", "--state", "answered", "--json"]},
     {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit", "as-of", "catalogue"], "action_effect": "read-only",
      "example": ["gaps", "--as-of", "2026-12-01", "--json"]},
+    {"name": "check", "emits": contract.ANSWER, "arguments": ["as-of", "catalogue"], "action_effect": "read-only",
+     "example": ["check", "--json"]},
     {"name": "export", "emits": contract.ANSWER, "arguments": ["for", "as-of", "document"], "action_effect": "read-only",
      "example": ["export", "--for", "hunt", "--as-of", "2026-12-01", "--json"]},
     {"name": "scenarios", "emits": contract.ANSWER, "arguments": [], "action_effect": "read-only",

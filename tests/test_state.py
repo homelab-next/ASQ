@@ -97,10 +97,10 @@ class Table(unittest.TestCase):
         d = derive(self.folder(q, a))
         self.assertEqual((d.state["ASQ-0001"], d.answer_status(d.store.get("answer", "ANS-0001"))), ("answered", "suggested"))
 
-    def test_an_assignment_of_another_version_does_not_assign(self):
+    def test_an_assignment_of_another_version_still_assigns_and_is_noted(self):
         q = question(1)
         g = assignment(1, q, question_sha256="11" * 32)
-        self.assertEqual(derive(self.folder(q, g)).state["ASQ-0001"], "open")
+        self.assertEqual(derive(self.folder(q, g)).state["ASQ-0001"], "assigned")
 
     def test_orphans_and_self_replacement_are_noted_not_raised(self):
         q = question(1, replaces="ASQ-0001")

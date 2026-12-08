@@ -146,7 +146,7 @@ def derive(store, as_of=None):
             state = "answered"
         elif fresh:
             state = "rejected-stated"
-        elif any(d.assignment_fresh[a.id] for a in d._assignments.get(question.id, [])):
+        elif d._assignments.get(question.id):      # an assignment of another version still assigns (design 5.1); it is noted
             state = "assigned"
         else:
             state = "open"

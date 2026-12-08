@@ -100,7 +100,7 @@ class Stale(unittest.TestCase):
         changed = dict(q, why="Changed.")
         root = put(tmp(self), changed, answer(1, q), assignment(1, q))
         _, found, _ = run_json(["get", "ASQ-0001", "--data", root])
-        self.assertEqual(found["data"]["state"], "open")
+        self.assertEqual(found["data"]["state"], "assigned")      # a stale answer counts for nothing, a stale assignment assigns
         self.assertIn("stale: the answer was written against a different version of the question", found["notes"])
         self.assertIn("stale: the assignment was written against a different version of the question", found["notes"])
 

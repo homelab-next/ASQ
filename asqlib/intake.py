@@ -22,6 +22,7 @@ from .files import Unreadable, read_file
 from .model import (ASK_SCHEMA, BLOCK_DEFAULT, BLOCK_GAP, BLOCK_REASON, BLOCKS_CAP, DEFAULT_PRIORITY, DEFAULT_ROWS, GAP, GAP_FIELD,
                     GAP_NOTES_CAP, INTAKE_FILES_CAP, INTAKE_ROWS_CAP, KINDS, KINDS_OF_QUESTION, LIST_CAP, NOTE_CAP, OTHER,
                     PRIORITIES, ROWS_CAP, STANDING_DUE, TEXT_CAP, TRIAGES, ROW_KEYS)
+from .serve import NO_EXPIRY
 from .snapshot import matches, split_reference
 from .store import HEX
 
@@ -506,6 +507,7 @@ def run_ask(library, root, row, date, snaps, replaces=None):
         data["blocks_checked"] = sum(1 for row in record["block_checks"] if row["checked"])
         data["blocks"] = len(record["block_checks"])
         data["state"] = "open"
+        notes.append(NO_EXPIRY)      # a state is shown and ask takes no --as-of: expiry is not checked
     verb = {"stored": "stored", "would-store": "would be stored", "duplicate": "is a duplicate of " + str(result["of"])}[
         result["result"]]
     data["text"] = f"{result['id'] or result['of']}: the question {verb}" if result["result"] != "duplicate" else \

@@ -216,6 +216,8 @@ def get(library, ident, section=None, snaps=None):
     data = {"id": item.id, "kind": item.kind, "title": item.title, "section": section, "text": body, "missing": missing,
             "state": item.state, "standing": item.standing, "sections": list(item.sections), "related": related,
             "staleness": staleness, "sha256": item.sha256, "record": item.fields}
+    if item.kind == "answer":
+        data["answer_status"] = derived.answer_status(record)
     notes = _notes(library, snaps.notes + [n for n in dict.fromkeys(extra)] + item.notes)
     return contract.answer("get", data, trust=contract.trust(item.status, None, item.line), notes=notes,
                            private=library.private), stale or snaps.problem or library.incomplete()
@@ -319,6 +321,8 @@ def gaps(library, limit=None, snaps=None):
         types[row["type"]] = types.get(row["type"], 0) + 1
     more = len(found) - len(shown)
     data = {"total": len(found), "types": types, "items": shown, "more": more}
+    if any(row["state"] in ("accepted-stated", "rejected-stated") for row in shown):
+        notes.append(NOTES["stated"])
     notes += _expiry(library)
     return contract.answer("gaps", data, notes=_notes(library, snaps.notes + list(dict.fromkeys(notes))), cut=more > 0,
                            private=library.private), stale or snaps.problem or library.incomplete()

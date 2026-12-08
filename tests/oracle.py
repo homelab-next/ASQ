@@ -67,7 +67,7 @@ def states(root, as_of=None):
             out[i] = "answered"
         elif mine:
             out[i] = "rejected-stated"
-        elif any(g.get("question") == i and g.get("question_sha256") == qhash[i] for g in assignments.values()):
+        elif any(g.get("question") == i for g in assignments.values()):
             out[i] = "assigned"
         else:
             out[i] = "open"

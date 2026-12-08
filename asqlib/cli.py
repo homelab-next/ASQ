@@ -15,12 +15,12 @@ import os
 import sys
 import traceback
 
-from . import act, catalogue, context, contract, describe, export, intake, serve, snapshot, store
+from . import act, catalogue, checkcmd, context, contract, describe, export, intake, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "export", "scenarios", "ask", "collect", "assign", "answer",
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "export", "scenarios", "ask", "collect", "assign", "answer",
             "accept", "reject")
 WRITES = ("ask", "collect", "assign", "answer", "accept", "reject")
 
@@ -64,6 +64,7 @@ def parser():
     many.add_argument("--limit")
     gap = sub.add_parser("gaps", parents=[common, snaps, asof], help="questions with no answer, and questions past their due")
     gap.add_argument("--limit")
+    sub.add_parser("check", parents=[common, snaps, asof], help="the independent checker over a data folder")
     out = sub.add_parser("export", parents=[common, asof], help="the asq-context/1 document of one library's answered questions")
     out.add_argument("--for", dest="for_token", required=True, metavar="TOKEN")
     out.add_argument("--document", action="store_true", help="print the asq-context/1 document alone")
@@ -192,6 +193,14 @@ def main(argv=None):
             for note in library.folder_notes() + extra:
                 print(f"asq: note: {note}", file=sys.stderr)
             return 3 if incomplete or overlay.problem else 0
+        if command == "check":
+            document, code = checkcmd.run(args.data if args.data is not None else DATA,
+                                          args.catalogue + overlay.paths_not_in(snapshot.load(args.catalogue)), as_of, private)
+            if document["ok"]:
+                contract.add_notes(document, extra)
+                code = 3 if code == 0 and overlay.problem else code
+            _print(document, as_json)
+            return code
         snaps = snapshot.load(getattr(args, "catalogue", []) or [])
         overlay.add_snapshots(snaps)
         if command in WRITES or command == "export":

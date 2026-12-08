@@ -50,9 +50,57 @@ def write(folder, name, value):
     return path
 
 
-def inproc(argv):
+def after(argv, name):
+    """The values of an option the command line holds."""
+    return [str(argv[i + 1]) for i, a in enumerate(argv[:-1]) if a == name]
+
+
+def shown_states(node):
+    """{question ID: the state an answer shows for it} over every table of the answer that holds both."""
+    found = {}
+    if isinstance(node, dict):
+        if isinstance(node.get("id"), str) and node["id"].startswith("ASQ-") and isinstance(node.get("state"), str):
+            found[node["id"]] = node["state"]
+        for value in node.values():
+            found.update(shown_states(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.update(shown_states(value))
+    return found
+
+
+def checked(argv, document):
+    """Pass an answer through the independent checker over the data folder it was made from: a disagreement is a failure of
+    the test (an answer, an export document, and every state it shows equal to the checker's derived one)."""
+    from asqlib import lint
+    folder = (after(argv, "--data") or [str(EXAMPLES)])[-1]
+    as_of = (after(argv, "--as-of") or [None])[-1]
+    catalogues = after(argv, "--catalogue")
+    for private in after(argv, "--context"):        # the overlay's snapshots are snapshots on this read too
+        found = Path(private) / "asq" / "catalogues"
+        catalogues += [str(p) for p in sorted(found.glob("*.json"))] if found.is_dir() and not found.is_symlink() else []
+    problems = []
+    try:
+        if isinstance(document, dict) and document.get("schema") == "library-answer/1":
+            problems += lint.check_answer(document, folder, as_of, catalogues)
+            if document.get("ok") and document.get("command") == "export" and "context" in document.get("data", {}):
+                problems += lint.check_context(document["data"]["context"], folder, as_of)
+        elif isinstance(document, dict) and document.get("schema") == "asq-context/1":
+            problems += lint.check_context(document, folder, as_of)
+        derived = lint.derive_states(folder, as_of)
+        for ident, state in shown_states(document).items():
+            if ident in derived and derived[ident] != state and not (as_of is None and state == "expired"):
+                problems.append(f"{ident} is shown as {state}, the checker derives {derived[ident]}")
+    except (lint.FolderUnreadable, ValueError):      # a folder or a date the command itself refused
+        pass
+    if problems:
+        raise AssertionError("the checker disagrees with the answer of " + " ".join(map(str, argv[:2])) + ": "
+                             + "; ".join(problems[:5]))
+
+
+def inproc(argv, unchecked=False):
     """(exit code, the parsed answer, standard error) of a command run in this process (much faster than a fresh one). The
-    command is given --json; a refusal to print one is an AssertionError."""
+    command is given --json; a refusal to print one is an AssertionError. The answer goes through the independent checker."""
     import io
     from unittest import mock
     from asqlib import cli
@@ -61,7 +109,10 @@ def inproc(argv):
         code = cli.main([*map(str, argv), "--json"])
     out.flush()
     raw = out.buffer.getvalue().decode("utf-8")
-    return code, json.loads(raw), err.getvalue()
+    document = json.loads(raw)
+    if not unchecked:
+        checked(argv, document)
+    return code, document, err.getvalue()
 
 
 def examples_copy(test):
@@ -80,7 +131,11 @@ def run(argv, env=None, cwd=None):
     return done.returncode, done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
 
 
-def run_json(argv, **kw):
-    """(exit code, the parsed answer, standard error) of a fresh process of the command, with --json."""
+def run_json(argv, unchecked=False, **kw):
+    """(exit code, the parsed answer, standard error) of a fresh process of the command, with --json. The answer goes
+    through the independent checker (a test that makes a damaged folder on purpose says `unchecked=True`)."""
     code, out, err = run([*argv, "--json"], **kw)
-    return code, json.loads(out), err
+    document = json.loads(out)
+    if not unchecked:
+        checked(argv, document)
+    return code, document, err

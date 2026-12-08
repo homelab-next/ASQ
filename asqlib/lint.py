@@ -192,30 +192,38 @@ def _loads(text):
 class _Folder:
     """The records of a data folder, read as data. `recs[kind]` maps an ID to (file, record)."""
 
-    def __init__(self, path, rep=None):
+    def __init__(self, path, rep=None, view=None):
+        """`view`, when given, is the folder as a dict {`questions/ASQ-0001.json`: the text of the file}: nothing is read
+        from the disk then, and `path` only names the folder in what is said."""
         self.path = path
         self.rep = rep or _Report()
+        self.view = view
         self.recs = {k[0]: {} for k in KINDS}
         self.files = {k[0]: [] for k in KINDS}
-        try:
-            if not os.path.isdir(path):
-                raise FolderUnreadable("not a folder")
-            os.listdir(path)
-        except OSError as e:
-            raise FolderUnreadable(e.__class__.__name__)
+        if view is None:
+            try:
+                if not os.path.isdir(path):
+                    raise FolderUnreadable("not a folder")
+                os.listdir(path)
+            except OSError as e:
+                raise FolderUnreadable(e.__class__.__name__)
         found = False
         for kind, sub, prefix, schema, code in KINDS:
             base = os.path.join(path, sub)
-            if os.path.islink(base) or (os.path.exists(base) and not os.path.isdir(base)):
-                self.rep.hard("FILE", sub, "not a folder of records")
-                continue
-            if not os.path.isdir(base):
-                continue
-            found = True
-            try:
-                names = sorted(os.listdir(base))
-            except OSError:
-                raise FolderUnreadable(sub)
+            if view is not None:
+                names = sorted(k[len(sub) + 1:] for k in view if k.startswith(sub + "/"))
+                found = found or bool(names)
+            else:
+                if os.path.islink(base) or (os.path.exists(base) and not os.path.isdir(base)):
+                    self.rep.hard("FILE", sub, "not a folder of records")
+                    continue
+                if not os.path.isdir(base):
+                    continue
+                found = True
+                try:
+                    names = sorted(os.listdir(base))
+                except OSError:
+                    raise FolderUnreadable(sub)
             for name in names:
                 self._file(kind, sub, prefix, schema, code, base, name)
         if not found:
@@ -235,15 +243,21 @@ class _Folder:
         if not re.match(rf"{prefix}-\d{{4,}}\.json\Z", name):
             self.rep.soft(file, "a file that is not a record name of this folder, not read")
             return
-        if os.path.islink(full) or not os.path.isfile(full):
+        if self.view is None and (os.path.islink(full) or not os.path.isfile(full)):
             self.rep.hard("FILE", file, "not a regular file")
             return
         try:
-            if os.path.getsize(full) > FILE_BYTES:
-                self.rep.hard("FILE", file, "larger than 1 MiB")
-                return
-            with open(full, "rb") as fh:
-                text = fh.read().decode("utf-8")
+            if self.view is not None:
+                text = self.view[file]
+                if len(text.encode("utf-8")) > FILE_BYTES:
+                    self.rep.hard("FILE", file, "larger than 1 MiB")
+                    return
+            else:
+                if os.path.getsize(full) > FILE_BYTES:
+                    self.rep.hard("FILE", file, "larger than 1 MiB")
+                    return
+                with open(full, "rb") as fh:
+                    text = fh.read().decode("utf-8")
             if text.startswith("﻿"):
                 text = text[1:]
             rec = _loads(text)
@@ -528,10 +542,7 @@ def _check_questions(fold, rep, snaps):
                 and all(_isstr(b) for b in q["blocks"]):
             key = (q["kind"], tok(q["text"]), tuple(sorted(q["blocks"])))
             if key in seen:
-                if key[1]:
-                    rep.hard("Q06", file, f"duplicate of {seen[key]}: same kind, folded text and blocks")
-                else:
-                    rep.soft(file, f"same kind and blocks as {seen[key]}, both with no text", "Q06")
+                rep.hard("Q06", file, f"duplicate of {seen[key]}: same kind, folded text and blocks")
             else:
                 seen[key] = qid
         _question_gaps(rep, file, q)
@@ -659,7 +670,7 @@ def _question_blocks(rep, file, q, snaps):
                 continue
             if row["reason"] is not None:
                 rep.hard("Q40", file, f"{where}: checked, but it holds a reason")
-            if row["catalogue"]["library"] != token:
+            if tok(row["catalogue"]["library"]) != tok(token):
                 rep.hard("Q40", file, f"{where}: checked against a catalogue of another library than the entry names")
                 continue
             snap = snaps.get(row["catalogue"]["library"])
@@ -757,8 +768,10 @@ def _evidence_problem(e):
         return None
     if "://" in e or e.casefold().startswith(("www.", "file:", "mailto:")):
         return "a URL"
-    if e.startswith(("/", "~", "./", "../", "\\")) or re.match(r"[A-Za-z]:[\\/]", e) or "\\" in e:
+    if "/" in e or e.startswith("~") or re.match(r"[A-Za-z]:[\\/]", e) or "\\" in e:
         return "a file path"
+    if re.search(r"(?<![0-9.])[0-9]{1,3}(\.[0-9]{1,3}){3}(?![0-9.])", e):
+        return "a host address"
     if re.match(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(:\d+)?(/|\Z)", e):
         return "a host name"
     return None
@@ -829,12 +842,18 @@ def _check_decisions(fold, rep):
             rep.hard("Q11", file, "a rejection without a reason")
 
 
-def check_folder(path, catalogues=(), as_of=None):
+def check_files(files, catalogues=(), as_of=None):
+    """The same as check_folder over a folder that is not on the disk: `files` maps a path inside the data folder
+    (`questions/ASQ-0001.json`) to the text of that file. Returns (problems, notes)."""
+    return check_folder("", catalogues, as_of, view=files)
+
+
+def check_folder(path, catalogues=(), as_of=None, view=None):
     """Check a data folder: returns (problems, notes), each a sorted list of one-line texts. `catalogues` are
     library-catalogue/1 files (or parsed documents); with them a checked question is compared with its item. A folder that
     cannot be read raises FolderUnreadable."""
     rep = _Report()
-    fold = _Folder(path, rep)
+    fold = _Folder(path, rep, view)
     if as_of is not None and not _date(as_of):
         rep.hard("Q21", "as_of", "not a date YYYY-MM-DD")
     snaps = _snapshots(list(catalogues), rep)
@@ -848,7 +867,7 @@ def check_folder(path, catalogues=(), as_of=None):
 # ---- the checks over a command's output ----------------------------------------------------------------------------
 
 _CLOCK = re.compile(r"\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|\b\d{1,2}:\d{2}:\d{2}\b")
-_MACHINE_PATH = re.compile(r"(^|[\s\"'(=])(/home/|/Users/|/tmp/|/root/|/dev/shm/|/var/|[A-Za-z]:\\)")
+_MACHINE_PATH = re.compile(r"(^|[\s\"'(=])(/home/|/Users/|/tmp/|/root/|/dev/shm/|[A-Za-z]:\\Users\\)")      # this machine's places; a path a record's text mentions is data
 _ERROR_CODES = ("unknown-id", "unknown-section", "unknown-platform", "bad-input", "unknown-argument", "rejected",
                 "incomplete", "not-built", "too-large", "rate-limited", "internal")
 _WRITING = ("ask", "collect", "assign", "answer", "accept", "reject")
@@ -874,6 +893,17 @@ def _dicts(value):
     elif isinstance(value, list):
         for v in value:
             yield from _dicts(v)
+
+
+def _dicts_ctx(value, ctx=()):
+    """Every dict under value with the dicts that hold it (outermost first): a label may sit on the table around a record."""
+    if isinstance(value, dict):
+        yield value, ctx
+        for v in value.values():
+            yield from _dicts_ctx(v, ctx + (value,))
+    elif isinstance(value, list):
+        for v in value:
+            yield from _dicts_ctx(v, ctx)
 
 
 def _parse(document):
@@ -913,7 +943,8 @@ def _scan_texts(add, texts, notes, path):
         for m in re.finditer(r"\[withheld: ([^\]]*)\]", t):
             if m.group(1) not in DANGER_CLASSES:
                 add("Q18 a withheld placeholder names no class of the design")
-    if any("[withheld:" in t for t in texts if t not in notes) and not any("withheld" in n for n in notes):
+    if notes is not None and any("[withheld:" in t for t in texts if t not in notes) \
+            and not any("withheld" in n for n in notes):
         add("Q18 text was withheld but the notes do not say which field")
 
 
@@ -963,15 +994,17 @@ def check_answer(document, path, as_of=None, catalogues=()):
     fold = _Folder(path)
     states = _states(fold, as_of)
     texts = list(_strings(document))
-    shown = list(_dicts(data)) if ok_ is True else []
+    shown = list(_dicts_ctx(data)) if ok_ is True else []
     shown_texts = list(_strings(data)) if ok_ is True else []
     stated = False
     state_shown = False
-    for d in shown:
+    # a writing command run without --data writes nothing and names the ID it would take (design notes: a dry run)
+    would_be = isinstance(data, dict) and data.get("written") is False
+    for d, ctx in shown:
         did = d.get("id")
         if _isstr(did) and ANY_ID.match(did):
             kind = {"ASQ": "question", "ASG": "assignment", "ANS": "answer", "DEC": "decision"}[did[:3]]
-            if fold.get(kind, did) is None:
+            if fold.get(kind, did) is None and not would_be:
                 add(f"Q32 {did} is shown but is not a stored record")
         if _isstr(d.get("question")) and ANY_ID.match(d["question"]) and fold.get("question", d["question"]) is None:
             add(f"Q32 {d['question']} is named but is not a stored question")
@@ -999,8 +1032,9 @@ def check_answer(document, path, as_of=None, catalogues=()):
         if _isstr(d.get("answer_status")):
             _shown_status(fold, states, add, d, d.get("id"))
             stated = stated or d["answer_status"] == "stated"
-        if _isstr(did) and did.startswith("ANS-") and fold.get("answer", did) is not None:
-            _shown_answer(fold, add, d, did)
+        if _isstr(did) and did.startswith("ANS-") and fold.get("answer", did) is not None \
+                and not set(d) <= {"id", "kind", "word"}:       # the answer itself, not a reference to it
+            _shown_answer(fold, add, d, did, ctx)
         # a decision shown: stale or stated
         if "answer_sha256" in d and _isstr(d.get("answer")) and "decision" in d:
             a = fold.get("answer", d["answer"])
@@ -1023,7 +1057,7 @@ def check_answer(document, path, as_of=None, catalogues=()):
     if stated and not any("stated" in n for n in notes):
         add('Q10 a stated decision is shown without the word "stated" in the notes')
     if state_shown and as_of is None and not any("expir" in n.lower() for n in notes) \
-            and not any(isinstance(d.get("state"), str) and d["state"] == "expired" for d in shown):
+            and not any(isinstance(d.get("state"), str) and d["state"] == "expired" for d, _ in shown):
         add("Q08 a state is shown with no --as-of and the notes do not say expiry was not checked")
     _scan_texts(add, texts, notes, path)
     if document.get("command") == "describe":
@@ -1047,7 +1081,7 @@ def _shown_status(fold, states, add, d, qid):
             add(f"Q13 {qid} is accepted-stated but its answer is shown as suggested")
 
 
-def _shown_answer(fold, add, d, aid):
+def _shown_answer(fold, add, d, aid, ctx=()):
     a = fold.get("answer", aid)
     q = fold.get("question", a.get("question"))
     accepted = False
@@ -1056,8 +1090,9 @@ def _shown_answer(fold, add, d, aid):
         accepted = bool(w) and fold.get("decision", w)["decision"] == "accept"
         if a.get("question") in _replaced(fold):
             accepted = False
-    flag = d.get("suggested") is True or "suggested" in [v for v in d.values() if _isstr(v)]
-    marked_stated = "stated" in [v for v in d.values() if _isstr(v)]
+    around = [x for x in (d,) + tuple(ctx)]
+    flag = any(x.get("suggested") is True or "suggested" in [v for v in x.values() if _isstr(v)] for x in around)
+    marked_stated = any("stated" in [v for v in x.values() if _isstr(v)] for x in around)
     if (not accepted or a.get("by_model") is True) and not flag and not (accepted and marked_stated):
         add(f"Q13 {aid} is an unaccepted or model answer shown without `suggested`")
     if marked_stated and not accepted:
@@ -1090,6 +1125,15 @@ def _check_describe(add, data):
                         f"the design says {want}")
 
 
+def _shown_like(shown, stored):
+    """Whether a shown text can be a stored one: its one-line reading, cut short, or withheld as a placeholder."""
+    if not _isstr(shown):
+        return False
+    if shown.startswith("[withheld:"):
+        return True
+    return fold_line(str(stored)).startswith(shown.strip())
+
+
 def check_context(document, path, as_of=None):
     """Problems in one `asq-context/1` export against the folder it was made from: it holds only that library's
     questions, each with an answer the folder stores, and the stated and suggested marks agree with the derived states."""
@@ -1104,12 +1148,14 @@ def check_context(document, path, as_of=None):
     if document.get("schema") != "asq-context/1":
         add("Q27 the schema is not asq-context/1")
     lib = document.get("library")
-    if not (_isstr(lib) and TOKEN.match(lib)):
+    if not (_isstr(lib) and PLAIN_ID.match(lib)):      # the library is whoever asked: a token, a role or a name
         add("Q27 `library` is not a plain token")
     if not (_isstr(document.get("version")) and document["version"]):
         add("Q27 `version` is missing")
-    if not _date(document.get("generated")):
-        add("Q21 `generated` is not a date YYYY-MM-DD")
+    if document.get("generated") is not None and not _date(document.get("generated")):
+        add("Q21 `generated` is neither a date YYYY-MM-DD nor null (null when no --as-of was given: nothing reads a clock)")
+    if as_of is not None and document.get("generated") != as_of:
+        add("Q21 `generated` is not the --as-of date the export was made with")
     entries = document.get("questions")
     if not isinstance(entries, list):
         return sorted(set(problems + ["Q27 `questions` is not a list"]))
@@ -1148,15 +1194,18 @@ def check_context(document, path, as_of=None):
             add(f"Q27 {qid} has no stored answer: the export holds answered questions only")
             continue
         match = [aid for aid in answers
-                 if (fold_line(str(fold.get("answer", aid).get("text"))) == e["answer"] or "[withheld:" in str(e["answer"]))
-                 and fold.get("answer", aid).get("by") == e["answer_by"]
+                 if _shown_like(e["answer"], fold.get("answer", aid).get("text"))
+                 and _shown_like(e["answer_by"], fold.get("answer", aid).get("by"))
                  and fold.get("answer", aid).get("date") == e["answer_date"]]
         if not match:
             add(f"Q27 {qid} shows an answer that is not a stored answer of it")
             continue
         got = match[0]
         a = fold.get("answer", got)
-        if e["confidence"] != a.get("confidence") or e["evidence"] != a.get("evidence"):
+        held = a.get("evidence")
+        same_evidence = isinstance(e["evidence"], list) and isinstance(held, list) and len(e["evidence"]) == len(held) and \
+            all(x == y or (_isstr(x) and x.startswith("[withheld:")) for x, y in zip(e["evidence"], held))
+        if e["confidence"] != a.get("confidence") or not same_evidence:
             add(f"Q27 {qid} shows another confidence or evidence than the stored answer")
         status = e["answer_status"]
         if status not in ("stated", "suggested"):
@@ -1180,7 +1229,7 @@ def check_context(document, path, as_of=None):
         if _isstr(lib) and tok(q.get("asked-by")) == tok(lib) and qid not in seen \
                 and any(fold.get("answer", a).get("question") == qid for a in fold.ids("answer")):
             problems.append(f"NOTE {qid} was asked by {lib} and has an answer, but is not in the export")
-    _scan_texts(add, list(_strings(document)), [], path)
+    _scan_texts(add, list(_strings(document)), None, path)      # the notes of the answer around it are not here
     # a note is not a problem: split them out
     return sorted(p for p in set(problems) if not p.startswith("NOTE "))
 

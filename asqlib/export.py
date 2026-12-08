@@ -42,7 +42,7 @@ def build(library, token):
     more = max(0, len(rows) - ROWS_CAP)
     document = {"schema": CONTEXT_SCHEMA, "library": token, "version": __version__, "generated": library.as_of,
                 "questions": rows[:ROWS_CAP]}
-    if any(r["answer_status"] == "stated" for r in rows[:ROWS_CAP]):
+    if any(r["answer_status"] == "stated" or r["state"] in ("accepted-stated", "rejected-stated") for r in rows[:ROWS_CAP]):
         notes.append(NOTES["stated"])
     if any(r["answer_status"] == "suggested" for r in rows[:ROWS_CAP]):
         notes.append("suggested: an answer no person accepted counts for nothing; it is labelled suggested")

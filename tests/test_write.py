@@ -1,5 +1,5 @@
 """Writing: once, whole, atomically; the checker hook is called with the folder as it would be before every write, and a
-problem it names refuses the write (exit 1) and writes nothing. The hook finds nothing for now."""
+problem it names refuses the write (exit 1) and writes nothing. The hook is the independent checker (asqlib/lint.py)."""
 import json
 import os
 import unittest
@@ -32,8 +32,11 @@ class Once(unittest.TestCase):
 class Hook(unittest.TestCase):
     ARGS = ["ask", "--kind", "RFI", "--text", "Which hosts?", "--why", "x", "--asked-by", "hunt", "--date", "2026-01-02"]
 
-    def test_for_now_it_finds_nothing(self):
-        self.assertEqual(checkhook.check_before_write({"questions/ASQ-0001.json": "{}"}), [])
+    def test_it_runs_the_checker_over_the_folder_as_it_would_be(self):
+        self.assertEqual(checkhook.check_before_write({}), [])
+        found = checkhook.check_before_write({"questions/ASQ-0001.json": "{}"})
+        self.assertTrue(found and all(isinstance(line, str) for line in found))
+        self.assertTrue(any(line.startswith("SCHEMA") for line in found), found)
 
     def test_it_is_called_with_the_folder_as_it_would_be_before_the_write(self):
         root = tmp(self)
@@ -69,6 +72,11 @@ class Hook(unittest.TestCase):
         with mock.patch.object(checkhook, "check_before_write", return_value=["an old problem"]):
             code, found, _ = inproc([*self.ARGS, "--data", root])
         self.assertEqual(code, 3)       # the folder holds a note (a file left out), the write is served
+        put_file(root, "answers/ANS-0001.json", "{")        # a damaged folder is still written to, and `asq check` says so
+        code, found, _ = inproc(["ask", "--kind", "RFI", "--text", "A second question?", "--why", "x", "--asked-by", "hunt",
+                                 "--date", "2026-01-03", "--data", root], unchecked=True)
+        self.assertEqual(code, 3)
+        self.assertEqual(inproc(["check", "--data", root], unchecked=True)[0], 1)
         self.assertTrue((root / "questions" / "ASQ-0001.json").is_file())
 
     def test_the_hook_is_never_called_by_a_read_or_a_dry_run(self):
