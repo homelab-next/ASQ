@@ -77,43 +77,50 @@ def _edit(data, spec):
     return True
 
 
-def run_one(name):
-    """The result of one scenario: {name, title, steps, answers, problems, ok}."""
+def play(name, data):
+    """Play the steps of a scenario into the folder `data` (made by the caller): (the spec, the problems the steps found, how
+    many answers were checked). A hand edit or a copy is done as the scenario says; nothing is removed."""
     base = os.path.join(ROOT, name)
     with open(os.path.join(base, "scenario.toml"), "rb") as handle:
         spec = tomllib.load(handle)
     problems, answers = [], 0
+    for number, step in enumerate(spec["step"], 1):
+        if "edit" in step:
+            if not _edit(data, step["edit"]):
+                problems.append(f"step {number} (edit): the text to change is not in {step['edit']['file']}")
+            continue
+        if "copy" in step:
+            shutil.copyfile(os.path.join(data, step["copy"]["from"]), os.path.join(data, step["copy"]["to"]))
+            continue
+        label = f"step {number} ({step['run'][0]})"
+        code, document = command(_argv(step, base, data))
+        if code != step["exit"]:
+            problems.append(f"{label} exited {code}, expected {step['exit']}")
+        if document is None:
+            problems.append(f"{label} printed no answer")
+            continue
+        answers += 1
+        problems += [f"{label}: {p}" for p in envelope_problems(document)]
+        said = json.dumps(document)
+        for want in step.get("contains", []):
+            if want not in said:
+                problems.append(f"{label}: the answer does not hold {want!r}")
+        for banned in step.get("absent", []):
+            if banned in said:
+                problems.append(f"{label}: the answer holds {banned!r}")
+        for want in step.get("notes", []):
+            if not any(want in note for note in document.get("notes", [])):
+                problems.append(f"{label}: no note holds {want!r}")
+    return spec, problems, answers
+
+
+def run_one(name):
+    """The result of one scenario: {name, title, steps, answers, problems, ok}."""
     work = tempfile.mkdtemp(dir=os.environ.get("TMPDIR") or ("/dev/shm" if os.path.isdir("/dev/shm") else None))
     try:
         data = os.path.join(work, "data")
         os.mkdir(data)
-        for number, step in enumerate(spec["step"], 1):
-            if "edit" in step:
-                if not _edit(data, step["edit"]):
-                    problems.append(f"step {number} (edit): the text to change is not in {step['edit']['file']}")
-                continue
-            if "copy" in step:
-                shutil.copyfile(os.path.join(data, step["copy"]["from"]), os.path.join(data, step["copy"]["to"]))
-                continue
-            label = f"step {number} ({step['run'][0]})"
-            code, document = command(_argv(step, base, data))
-            if code != step["exit"]:
-                problems.append(f"{label} exited {code}, expected {step['exit']}")
-            if document is None:
-                problems.append(f"{label} printed no answer")
-                continue
-            answers += 1
-            problems += [f"{label}: {p}" for p in envelope_problems(document)]
-            said = json.dumps(document)
-            for want in step.get("contains", []):
-                if want not in said:
-                    problems.append(f"{label}: the answer does not hold {want!r}")
-            for banned in step.get("absent", []):
-                if banned in said:
-                    problems.append(f"{label}: the answer holds {banned!r}")
-            for want in step.get("notes", []):
-                if not any(want in note for note in document.get("notes", [])):
-                    problems.append(f"{label}: no note holds {want!r}")
+        spec, problems, answers = play(name, data)
         expect = spec.get("expect", {})
         asked = ["--as-of", spec["as_of"]] if "as_of" in spec else []
         listed = command(["list", "--json", "--data", data, *asked])[1] or {}

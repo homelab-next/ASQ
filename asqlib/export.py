@@ -46,6 +46,8 @@ def build(library, token):
         notes.append(NOTES["stated"])
     if any(r["answer_status"] == "suggested" for r in rows[:ROWS_CAP]):
         notes.append("suggested: an answer no person accepted counts for nothing; it is labelled suggested")
+    if any(r["by_model"] for r in rows[:ROWS_CAP]):
+        notes.append(NOTES["model"])
     if stale:
         notes.append(f"{stale} stale {'answer was' if stale == 1 else 'answers were'} left out: written against a different "
                      "version of its question")

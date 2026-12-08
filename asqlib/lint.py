@@ -240,7 +240,7 @@ class _Folder:
     def _file(self, kind, sub, prefix, schema, code, base, name):
         file = f"{sub}/{name}"
         full = os.path.join(base, name)
-        if not re.match(rf"{prefix}-\d{{4,}}\.json\Z", name):
+        if not re.match(rf"{prefix}-\d{{4,}}[^/]*\.json\Z", name):      # a second file of one ID has another name (1.8)
             self.rep.soft(file, "a file that is not a record name of this folder, not read")
             return
         if self.view is None and (os.path.islink(full) or not os.path.isfile(full)):
@@ -1056,6 +1056,13 @@ def check_answer(document, path, as_of=None, catalogues=()):
         stated = True
     if stated and not any("stated" in n for n in notes):
         add('Q10 a stated decision is shown without the word "stated" in the notes')
+    if document.get("command") == "export" and isinstance(data, dict) and isinstance(data.get("context"), dict):
+        entries = data["context"].get("questions")
+        if isinstance(entries, list) and any(isinstance(e, dict) and e.get("by_model") is True for e in entries) \
+                and not any("drafted by a model" in n for n in notes):
+            add("Q44 an export holds a model's answer and the notes do not say a model drafted it")
+        if isinstance(data["context"].get("generated"), type(None)) and not any("generated is null" in n for n in notes):
+            add("Q21 an export with a null `generated` does not say why in the notes")
     if state_shown and as_of is None and not any("expir" in n.lower() for n in notes) \
             and not any(isinstance(d.get("state"), str) and d["state"] == "expired" for d, _ in shown):
         add("Q08 a state is shown with no --as-of and the notes do not say expiry was not checked")

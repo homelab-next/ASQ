@@ -43,6 +43,7 @@ NOTES = {
     "stated": "stated: this decision is a claim written in a file, not an authenticated record",
     "stale": "stale: the decision was written against a different version of the answer",
     "stale_answer": "stale: the answer was written against a different version of the question",
+    "model": "drafted by a model: an answer in this document was drafted by a model, whatever its status (by_model says which)",
     "stale_assignment": "stale: the assignment was written against a different version of the question",
 }
 
