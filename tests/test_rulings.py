@@ -320,13 +320,28 @@ class Rulings(unittest.TestCase):
         self.assertFalse((root / "assignments").exists())
 
 
+    # R23 --------------------------------------------------------------------------------------------------------------
+    def test_23_two_answers_that_read_alike_are_told_apart_by_the_entrys_answer_id(self):
+        root = self.one()
+        self.answered(root)
+        self.answered(root)         # the same text, name and date: another answer
+        go("accept", "ASQ-0001", "--by", "B. Person", "--date", "2026-01-04", "--answer", "ANS-0001", "--data", root)
+        code, found = go("export", "--for", "hunt", "--as-of", "2026-02-01", "--data", root)
+        row = found["data"]["context"]["questions"][0]
+        self.assertEqual((row["answer_id"], row["answer_status"]), ("ANS-0001", "stated"))
+        row["answer_id"] = "ANS-0002"
+        self.assertTrue(lint.check_context(found["data"]["context"], str(root), "2026-02-01"))
+        row["answer_id"] = "ANS-0001"
+        self.assertEqual(lint.check_context(found["data"]["context"], str(root), "2026-02-01"), [])
+
+
 class Docs(unittest.TestCase):
     def test_the_rulings_are_recorded_in_decisions_and_notes(self):
         decisions = (REPO / "docs" / "decisions.md").read_text(encoding="utf-8")
         notes = (REPO / "docs" / "notes.md").read_text(encoding="utf-8")
         self.assertIn("Rulings of the reconciliation", decisions)
         self.assertIn("Reconciliation: who was wrong", notes)
-        for n in range(1, 23):
+        for n in range(1, 24):
             self.assertRegex(notes, rf"\*\*R{n}\.")
 
 

@@ -1208,7 +1208,7 @@ def check_context(document, path, as_of=None):
         if not match:
             add(f"Q27 {qid} shows an answer that is not a stored answer of it")
             continue
-        got = match[0]
+        got = e["answer_id"] if e["answer_id"] in match else match[0]      # two answers can read alike: the entry names its own
         a = fold.get("answer", got)
         held = a.get("evidence")
         same_evidence = isinstance(e["evidence"], list) and isinstance(held, list) and len(e["evidence"]) == len(held) and \

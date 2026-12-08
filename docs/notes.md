@@ -267,6 +267,8 @@ test for each.
 - **R21. A cut or withheld entry.** An export entry's text may be cut or withheld; the checker took it for another answer: wrong.
 - **R22. Every write is checked.** `asqlib/checkhook.py` runs the checker; a hard problem a write would ADD refuses it (exit 1, the checker's
   reasons, nothing written); `asq check` runs it alone.
+- **R23. Two answers that read alike.** An export entry names its answer by `answer_id`; the checker took the first stored answer with the
+  same text, name and date (found by the 1,500-input fuzz, seven seeds): wrong; it follows `answer_id`.
 
 ## The two lists of design points agree
 

@@ -31,7 +31,7 @@ Date: 2026-12-07. These override the outline where they differ. The design (docs
 ## Rulings of the reconciliation
 
 Made 2026-12-08 when the library, the independent checker, the example data and the design were set side by side. The design is
-amended where these say so; docs/notes.md lists who was wrong in each (R1 to R22) and `tests/test_rulings.py` holds a test for each.
+amended where these say so; docs/notes.md lists who was wrong in each (R1 to R23) and `tests/test_rulings.py` holds a test for each.
 
 - A question's `content_hash` is the SHA-256 of the canonical JSON of the sixteen fields listed in design 1.1; it is the question's one
   hash, and `question_sha256` is that value. An answer's hash is over the twelve fields of design 1.3.
