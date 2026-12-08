@@ -160,8 +160,11 @@
   "data": [
    "dict"
   ],
+  "data.blocks": [
+   "int"
+  ],
   "data.blocks_checked": [
-   "bool"
+   "int"
   ],
   "data.gaps": [
    "int"
@@ -586,14 +589,11 @@
   "data.record.asked-by": [
    "str"
   ],
-  "data.record.blocks": [
+  "data.record.block_checks": [
    "list"
   ],
-  "data.record.blocks_checked": [
-   "bool"
-  ],
-  "data.record.catalogue": [
-   "NoneType"
+  "data.record.blocks": [
+   "list"
   ],
   "data.record.content_hash": [
    "str"
@@ -612,9 +612,6 @@
   ],
   "data.record.id": [
    "str"
-  ],
-  "data.record.item_sha256": [
-   "NoneType"
   ],
   "data.record.kind": [
    "str"

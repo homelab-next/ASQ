@@ -4,7 +4,7 @@
  "due": null,
  "id": "ASG-0002",
  "question": "ASQ-0004",
- "question_sha256": "0f137e0c97ee4d74b1261215de20e218af4c2a28ea0d1afc0d89820b7a8c5809",
+ "question_sha256": "314c1d488f2187902164e567caf492e4095c1acedd14f6c35d096c56e033991d",
  "schema": "asq-assignment/1",
  "to": "identity-owner"
 }

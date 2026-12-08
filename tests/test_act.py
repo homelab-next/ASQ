@@ -156,7 +156,9 @@ class Answer(unittest.TestCase):
         root = folder(self)
         inproc([*ANSWER, "--data", root])
         from asqlib import canon
-        self.assertEqual(read(root, "answers", "ANS-0001")["question_sha256"], canon.sha256(read(root, "questions", "ASQ-0001")))
+        self.assertEqual(read(root, "answers", "ANS-0001")["question_sha256"], read(root, "questions", "ASQ-0001")["content_hash"])
+        q = read(root, "questions", "ASQ-0001")
+        self.assertEqual(q["content_hash"], canon.sha256({k: v for k, v in q.items() if k != "content_hash"}))
         # a hand edit of the question makes the answer stale
         path = root / "questions" / "ASQ-0001.json"
         path.write_text(path.read_text(encoding="utf-8").replace("Blocks a plan.", "Blocks another plan."), encoding="utf-8")

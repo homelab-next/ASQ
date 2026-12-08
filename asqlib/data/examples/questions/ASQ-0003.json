@@ -1,12 +1,19 @@
 {
  "answerable-by": null,
  "asked-by": "hunt",
+ "block_checks": [
+  {
+   "catalogue": null,
+   "checked": false,
+   "item_sha256": null,
+   "reason": "no catalogue for plans",
+   "ref": "plans:PLAN-0007"
+  }
+ ],
  "blocks": [
   "plans:PLAN-0007"
  ],
- "blocks_checked": false,
- "catalogue": null,
- "content_hash": "935f6db77158bc56a122c92cd942619ab3c9144ba64ddfeda543c7ead01cc569",
+ "content_hash": "3dd8efbc55de452f8f8e18ea64095c875fa9ad4301142c07c7f272d31d6becf4",
  "created": "2026-01-02",
  "defaults": [
   "blocks: not checked (no catalogue for plans)"
@@ -14,7 +21,6 @@
  "due": null,
  "gap_notes": [],
  "id": "ASQ-0003",
- "item_sha256": null,
  "kind": "FFIR",
  "priority": "low",
  "replaces": null,

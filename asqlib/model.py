@@ -90,5 +90,8 @@ BLOCK_GAP = {
 BLOCK_DEFAULT = {
     "no_snapshot": "blocks: not checked (no catalogue for {t})",
     "no_reference": "blocks: not checked (an entry is not of the form <token>:<id>)",
-    "several": "blocks: not checked (more than one entry: one item hash is stored)",
+}
+BLOCK_REASON = {
+    "no_snapshot": "no catalogue for {t}",
+    "no_reference": "an entry is not of the form <token>:<id>",
 }

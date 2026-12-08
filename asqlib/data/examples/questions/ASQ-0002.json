@@ -1,22 +1,28 @@
 {
  "answerable-by": "network-owner",
  "asked-by": "hunt",
+ "block_checks": [
+  {
+   "catalogue": {
+    "content_sha256": "9bce87301d4b97d4893d9f9f4dfba738c6d4d0570f08ec2ec17fcdd3da5e289f",
+    "library": "harden",
+    "version": "0.1.0"
+   },
+   "checked": true,
+   "item_sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
+   "reason": null,
+   "ref": "harden:M1042"
+  }
+ ],
  "blocks": [
   "harden:M1042"
  ],
- "blocks_checked": true,
- "catalogue": {
-  "content_sha256": "9bce87301d4b97d4893d9f9f4dfba738c6d4d0570f08ec2ec17fcdd3da5e289f",
-  "library": "harden",
-  "version": "0.1.0"
- },
- "content_hash": "16a08559d2c8167d01dedad9d3adeb29e0557831d386d391e51e2fc3fef7755a",
+ "content_hash": "6093782395cfac407e14cfa1e74ebd7b600b38f0abe28e8b7073ecb49f9b4225",
  "created": "2026-01-02",
  "defaults": [],
  "due": "2026-06-30",
  "gap_notes": [],
  "id": "ASQ-0002",
- "item_sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
  "kind": "RFI",
  "priority": "normal",
  "replaces": null,

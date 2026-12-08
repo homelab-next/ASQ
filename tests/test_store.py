@@ -76,9 +76,10 @@ class Reading(unittest.TestCase):
         self.assertNotIn("state", s.get("question", "ASQ-0001").fields)
 
     def test_a_checked_claim_without_proof_is_not_believed(self):
-        root = put(tmp(self), question(1, blocks_checked=True))
+        root = put(tmp(self), question(1, blocks=["hunt:T1"], block_checks=[
+            {"ref": "hunt:T1", "checked": True, "catalogue": None, "item_sha256": None, "reason": None}]))
         s = store.read(str(root))
-        self.assertFalse(s.get("question", "ASQ-0001").fields["blocks_checked"])
+        self.assertEqual(s.get("question", "ASQ-0001").fields["block_checks"], [])
         self.assertEqual(len(s.notes), 1)
 
     def test_an_oversize_file_is_left_out(self):

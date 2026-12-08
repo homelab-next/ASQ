@@ -10,7 +10,7 @@
  "gap_notes": [],
  "id": "ANS-0002",
  "question": "ASQ-0002",
- "question_sha256": "b1aabb0b7366775d733525d3c54512939e22723088796336be00afceeb0c7bbc",
+ "question_sha256": "6093782395cfac407e14cfa1e74ebd7b600b38f0abe28e8b7073ecb49f9b4225",
  "schema": "asq-answer/1",
  "text": "Yes: remote login is limited to the management network."
 }

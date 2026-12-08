@@ -12,7 +12,7 @@
  ],
  "id": "ANS-0005",
  "question": "ASQ-0008",
- "question_sha256": "d45c53d0dc67e0c3ecc60a002e10c22f1af6fddc65ada2f45f216b67b73afcff",
+ "question_sha256": "3f431287fb0e3f0b9f7fc13fe827335fbcc54213f9b82bc3324cfdfe580ff30d",
  "schema": "asq-answer/1",
  "text": "Yes, on weekdays only."
 }

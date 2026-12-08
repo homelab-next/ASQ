@@ -68,16 +68,17 @@ KINDS = (("question", "questions", "ASQ", "asq-question/1", "Q01"),
          ("decision", "decisions", "DEC", "asq-decision/1", "Q04"))
 
 # the keys each schema defines: a record's hash is taken over these only
-Q_KEYS = ("schema", "id", "kind", "text", "asked-by", "answerable-by", "why", "blocks", "priority", "due", "triage",
-          "replaces", "defaults", "gap_notes", "created", "content_hash", "blocks_checked", "catalogue", "item_sha256")
-Q_CORE = tuple(k for k in Q_KEYS if k not in ("blocks_checked", "catalogue", "item_sha256"))
+# the sixteen fields a question's hash is taken over (design 1.1); `content_hash` holds the hash and is not one of them
+Q_HASHED = ("schema", "id", "kind", "text", "asked-by", "answerable-by", "why", "blocks", "priority", "due", "triage",
+            "replaces", "defaults", "gap_notes", "created", "block_checks")
+Q_KEYS = Q_HASHED + ("content_hash",)
 G_KEYS = ("schema", "id", "question", "question_sha256", "to", "by", "date", "due", "defaults", "gap_notes")
 A_KEYS = ("schema", "id", "question", "question_sha256", "text", "by", "by_model", "date", "evidence", "confidence",
           "defaults", "gap_notes")
 D_KEYS = ("schema", "id", "question", "answer", "answer_sha256", "decision", "by", "date", "reason", "defaults",
           "gap_notes")
 CONTEXT_ENTRY = ("id", "kind", "text", "priority", "answer", "answer_status", "answer_by", "answer_date", "confidence",
-                 "evidence")
+                 "evidence", "state", "answer_id", "by_model")
 
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
@@ -286,22 +287,15 @@ def _safe_sha(value):
         return None
 
 
-def _content_variants(q):
-    """The two readings of `content_hash` (notes): over every defined key but itself; or over the original fourteen."""
-    full = _safe_sha({k: v for k, v in q.items() if k in Q_KEYS and k != "content_hash"})
-    core = _safe_sha({k: v for k, v in q.items() if k in Q_CORE and k != "content_hash"})
-    return full, core
+def _content_hash(q):
+    """The question's hash (design 1.1): over the sixteen fields of Q_HASHED. None when the record cannot be hashed."""
+    return _safe_sha({k: v for k, v in q.items() if k in Q_HASHED})
 
 
 def _question_hashes(q):
-    """What a record may call the question's current hash: the recomputed content hash and the hash of the whole
-    record with its content_hash in it."""
-    full, core = _content_variants(q)
-    out = {full, _safe_sha(_defined(q, Q_KEYS))}
-    if _isstr(q.get("content_hash")) and q["content_hash"] in (full, core):
-        out.add(q["content_hash"])
-    out.discard(None)
-    return out
+    """What a record may call the question's current hash: the one value the sixteen fields hash to."""
+    h = _content_hash(q)
+    return {h} if h else set()
 
 
 def _answer_hashes(a):
@@ -465,6 +459,18 @@ def _block_token(entry):
     return t, i
 
 
+def _checks_ok(x):
+    """block_checks: a list of rows {ref, checked, catalogue, item_sha256, reason} (design 2.7)."""
+    if not isinstance(x, list) or len(x) > BLOCKS_CAP:
+        return False
+    for r in x:
+        if not (isinstance(r, dict) and set(r) == {"ref", "checked", "catalogue", "item_sha256", "reason"}
+                and _isstr(r["ref"]) and isinstance(r["checked"], bool) and _catalogue_ok(r["catalogue"])
+                and (r["item_sha256"] is None or _hex(r["item_sha256"])) and _textnull(r["reason"])):
+            return False
+    return True
+
+
 def _catalogue_ok(x):
     return x is None or (isinstance(x, dict) and set(x) == {"library", "version", "content_sha256"}
                          and _isstr(x["library"]) and _isstr(x["version"]) and _hex(x["content_sha256"]))
@@ -513,15 +519,10 @@ def _check_questions(fold, rep, snaps):
             "blocks": lambda x: isinstance(x, list) and all(_isstr(i) for i in x), "priority": _isstr, "due": _due,
             "replaces": _textnull, "created": _date, "content_hash": _hex},
             {"defaults": lambda x: _liststr(x), "gap_notes": lambda x: _liststr(x, 10 ** 6),
-             "triage": _textnull, "blocks_checked": lambda x: isinstance(x, bool), "catalogue": _catalogue_ok,
-             "item_sha256": lambda x: x is None or _hex(x)})
+             "triage": _textnull, "block_checks": _checks_ok})
         _question_values(rep, file, q)
-        full, core = _content_variants(q)
-        if _hex(q.get("content_hash")):
-            if q["content_hash"] == core and q["content_hash"] != full:
-                rep.soft(file, "content_hash recomputes over the original fourteen fields only", "Q05")
-            elif q["content_hash"] != full:
-                rep.hard("Q05", file, "content_hash does not recompute from the stored fields")
+        if _hex(q.get("content_hash")) and q["content_hash"] != _content_hash(q):
+            rep.hard("Q05", file, "content_hash does not recompute from the sixteen fields of the design")
         # Q06 duplicates by (kind, folded text, sorted blocks)
         if _isstr(q.get("kind")) and _isstr(q.get("text")) and isinstance(q.get("blocks"), list) \
                 and all(_isstr(b) for b in q["blocks"]):
@@ -535,9 +536,10 @@ def _check_questions(fold, rep, snaps):
                 seen[key] = qid
         _question_gaps(rep, file, q)
         _question_blocks(rep, file, q, snaps)
-        if q.get("blocks_checked") is True and isinstance(q.get("catalogue"), dict) \
-                and _isstr(q["catalogue"].get("library")) and q["catalogue"]["library"] not in snaps:
-            checked_without_snapshot += 1
+        for row in q.get("block_checks") if _checks_ok(q.get("block_checks")) else []:
+            if row["checked"] and row["catalogue"] is not None and row["catalogue"]["library"] not in snaps:
+                checked_without_snapshot += 1
+                break
         target = q.get("replaces")
         if _isstr(target):
             if target == qid:
@@ -577,7 +579,8 @@ def _question_values(rep, file, q):
             if kind.casefold() in [k.casefold() for k in KINDS_STORED]:
                 rep.soft(file, "kind is not in the canonical case", "Q01")
             else:
-                rep.hard("Q01", file, "kind is not PIR, CCIR, FFIR, RFI or other (an unknown kind is kept as other)")
+                # decisions.md: an unknown kind is kept as `other` with a note, never refused
+                rep.soft(file, "kind is not PIR, CCIR, FFIR, RFI or other: kept as read", "Q01")
     if _isstr(q.get("priority")) and q["priority"] not in PRIORITIES:
         rep.soft(file, "priority is not critical, high, normal or low", "Q01")
     if _isstr(q.get("triage")) and q["triage"] not in TRIAGES:
@@ -632,68 +635,97 @@ def _question_gaps(rep, file, q):
 
 
 def _question_blocks(rep, file, q, snaps):
+    """block_checks (design 2.7): one row for each `blocks` entry, in order; a checked row proves itself, an unchecked row
+    says why."""
     blocks = q.get("blocks") if isinstance(q.get("blocks"), list) else []
     blocks = [b for b in blocks if _isstr(b)]
-    checked, cat, item_sha = q.get("blocks_checked"), q.get("catalogue"), q.get("item_sha256")
+    rows = q.get("block_checks")
     notes = q.get("gap_notes") if _liststr(q.get("gap_notes"), 10 ** 6) else []
     defaults = q.get("defaults") if _liststr(q.get("defaults"), 10 ** 6) else []
-    tokens = sorted({_block_token(b)[0] for b in blocks if _block_token(b)[0]})
-    if checked is True:
-        if not isinstance(cat, dict) or item_sha is None:
-            rep.hard("Q40", file, "checked, but no catalogue object or no item_sha256")
-        if not blocks:
-            rep.soft(file, "checked, but it names no block", "Q40")
-        if isinstance(cat, dict) and _isstr(cat.get("library")):
-            mine = [b for b in blocks if _block_token(b)[0] == cat["library"]]
-            if blocks and not mine:
-                rep.hard("Q40", file, "checked, but no block is of the catalogue's library")
-            elif len(mine) < len(blocks):
-                rep.soft(file, "a block of another library than the catalogue's", "Q40")
-            snap = snaps.get(cat["library"])
-            if snap and mine:
-                _stale_block(rep, file, cat, item_sha, mine, snap)
-    elif checked is False:
-        explained = any(re.match(r"names (no item|\d+ items) of the [^\s]+ catalogue(: a person must choose)?\Z", n)
-                        for n in notes)
-        if cat is not None and not explained and not any(r.startswith("blocks: not checked") for r in defaults):
-            rep.hard("Q41", file, "unchecked, with a catalogue object and no row that says why")
-        if item_sha is not None:
-            rep.hard("Q40", file, "unchecked, but item_sha256 is not null")
-        if cat is None:
-            for t in tokens:
-                row = f"blocks: not checked (no catalogue for {t})"
-                if row not in defaults and not any(n.endswith(f"of the {t} catalogue") or
-                                                   n.endswith(f"of the {t} catalogue: a person must choose") for n in notes):
-                    rep.hard("Q31", file, f"blocks of {t} unchecked and the defaults list does not say so")
-            for row in defaults:
-                m = re.match(r"blocks: not checked \(no catalogue for ([^()\s]+)\)\Z", row)
-                if m and m.group(1) not in tokens:
-                    rep.soft(file, f"default row names {m.group(1)}, which no block names", "Q31")
-    if isinstance(checked, bool) and not checked:
-        for n in notes:
-            m = re.match(r"names (no item|\d+ items) of the ([^\s]+) catalogue", n)
-            if m and m.group(2) not in tokens:
-                rep.soft(file, f"gap note names the {m.group(2)} catalogue, which no block names", "Q41")
-
-
-def _stale_block(rep, file, cat, item_sha, mine, snap):
-    same = cat.get("content_sha256") == snap["content_sha256"]
-    ids = [_block_token(b)[1] for b in mine]
-    for bid in ids:
-        if bid not in snap["items"]:
-            if same:
-                rep.hard("Q40", file, f"block `{bid}` is not an item of the snapshot it names")
+    if rows is None or not _checks_ok(rows):
+        return      # missing is a note and a wrong shape a problem: the shape check has said so
+    if len(rows) != len(blocks):
+        if blocks or rows:
+            rep.hard("Q40", file, "block_checks does not hold one row for each `blocks` entry")
+        return
+    for n, (row, entry) in enumerate(zip(rows, blocks), 1):
+        where = f"block_checks row {n}"
+        if row["ref"] != entry:
+            rep.hard("Q40", file, f"{where}: ref is not the {n}th `blocks` entry")
+        token = _block_token(entry)[0]
+        if row["checked"]:
+            if row["catalogue"] is None or row["item_sha256"] is None:
+                rep.hard("Q40", file, f"{where}: checked, but no catalogue object or no item_sha256")
+                continue
+            if row["reason"] is not None:
+                rep.hard("Q40", file, f"{where}: checked, but it holds a reason")
+            if row["catalogue"]["library"] != token:
+                rep.hard("Q40", file, f"{where}: checked against a catalogue of another library than the entry names")
+                continue
+            snap = snaps.get(row["catalogue"]["library"])
+            if snap:
+                _stale_block(rep, file, row, snap)
+        else:
+            if row["catalogue"] is not None or row["item_sha256"] is not None:
+                rep.hard("Q41", file, f"{where}: unchecked, but it holds a catalogue or an item_sha256")
+            if not _isstr(row["reason"]) or not row["reason"].strip():
+                rep.hard("Q41", file, f"{where}: unchecked, and no reason says why")
+            elif token is None:
+                if row["reason"] != "an entry is not of the form <token>:<id>":
+                    rep.soft(file, f"{where}: a reason in a wording the design does not give", "Q41")
+                if "blocks: not checked (an entry is not of the form <token>:<id>)" not in defaults:
+                    rep.hard("Q31", file, f"{where}: not a reference and the defaults list does not say so")
+            elif row["reason"] == f"no catalogue for {token}":
+                if f"blocks: not checked (no catalogue for {token})" not in defaults:
+                    rep.hard("Q31", file, f"blocks of {token} unchecked and the defaults list does not say so")
+            elif re.match(rf"names (no item|\d+ items) of the {re.escape(token)} catalogue(: a person must choose)?\Z",
+                          row["reason"]):
+                if row["reason"] not in notes and len(notes) < GAP_CAP:
+                    rep.soft(file, f"{where}: the reason is not among the gap notes", "Q41")
             else:
-                rep.soft(file, f"stale: the item is no longer in the {cat['library']} catalogue", "Q42")
-            return
-    shas = {snap["items"][i] for i in ids}
-    if item_sha not in shas:
+                rep.soft(file, f"{where}: a reason in a wording the design does not give", "Q41")
+    tokens = {_block_token(b)[0] for b in blocks if _block_token(b)[0]}
+    for row in defaults:
+        m = re.match(r"blocks: not checked \(no catalogue for ([^()\s]+)\)\Z", row)
+        if m and m.group(1) not in tokens:
+            rep.soft(file, f"default row names {m.group(1)}, which no block names", "Q31")
+    for n in notes:
+        m = re.match(r"names (no item|\d+ items) of the ([^\s]+) catalogue", n)
+        if m and m.group(2) not in tokens:
+            rep.soft(file, f"gap note names the {m.group(2)} catalogue, which no block names", "Q41")
+
+
+def _stale_block(rep, file, row, snap):
+    cat, item_sha = row["catalogue"], row["item_sha256"]
+    same = cat.get("content_sha256") == snap["content_sha256"]
+    ids = [i for i in _pieces(_block_token(row["ref"])[1]) if i in snap["items"]]
+    if not ids:
+        if same:
+            rep.hard("Q40", file, "a checked reference names no item of the snapshot it was checked against")
+        else:
+            rep.soft(file, f"stale: the item is no longer in the {cat['library']} catalogue", "Q42")
+        return
+    if len(ids) > 1:
+        rep.soft(file, "stale: the reference now names more than one item of the catalogue", "Q42")
+        return
+    if snap["items"][ids[0]] != item_sha:
         if same:
             rep.hard("Q40", file, "item_sha256 is not the item's sha256 in the snapshot it names")
         else:
             rep.soft(file, "stale: the item has changed since this question was checked", "Q42")
     elif not same or cat.get("version") != snap["version"]:
         rep.soft(file, "the snapshot supplied is another one than the question was checked against", "Q42")
+
+
+def _pieces(entry_id):
+    """The distinct candidate item IDs of the part of an entry after the first colon (design 2.7)."""
+    out = []
+    for piece in re.split(r"[^A-Za-z0-9._:@-]+", entry_id):
+        if piece.endswith("."):
+            piece = piece[:-1]
+        if piece and piece not in out:
+            out.append(piece)
+    return out
 
 
 # ---- assignments, answers, decisions --------------------------------------------------------------------------------
@@ -760,10 +792,12 @@ def _check_answers(fold, rep):
         if isinstance(a.get("gap_notes"), list) and len(a["gap_notes"]) > GAP_CAP:
             rep.hard("Q29", file, f"`gap_notes` holds more than {GAP_CAP} entries")
         for row in a.get("defaults") if _liststr(a.get("defaults"), 10 ** 6) else []:
-            m = re.match(r"confidence: (\S+) \(default\)\Z", row)
+            m = re.match(r"confidence: (\S+) \(default( for a model's answer)?\)\Z", row)
             if m:
                 if a.get("confidence") != m.group(1):
                     rep.hard("Q31", file, f"default row `{row}` is not the stored confidence")
+                elif m.group(2) and (a.get("by_model") is not True or m.group(1) != "low"):
+                    rep.soft(file, "the model's-answer default row on an answer that is not a model's, or not low", "Q31")
             else:
                 rep.soft(file, "a defaults row in a wording the design does not give", "Q31")
 
@@ -793,8 +827,6 @@ def _check_decisions(fold, rep):
             rep.hard("Q33", file, f"names {d['question']}, which is not a stored question")
         if d.get("decision") == "reject" and not (_isstr(d.get("reason")) and d["reason"].strip()):
             rep.hard("Q11", file, "a rejection without a reason")
-        if d.get("decision") == "accept" and d.get("reason") is not None:
-            rep.soft(file, "an acceptance holds a reason (the table says null for accept; the command takes one)", "Q11")
 
 
 def check_folder(path, catalogues=(), as_of=None):
@@ -885,15 +917,17 @@ def _scan_texts(add, texts, notes, path):
         add("Q18 text was withheld but the notes do not say which field")
 
 
-def check_answer(document, path, as_of=None):
+def check_answer(document, path, as_of=None, catalogues=()):
     """Problems in one `library-answer/1` document (a parsed object or its JSON text) against the folder it was made from.
-    A folder that cannot be read raises FolderUnreadable."""
+    `catalogues` are the snapshots the command was given: with one for a question's library its staleness is known. A folder
+    that cannot be read raises FolderUnreadable."""
     _check_as_of(as_of)
     document = _parse(document)
     if isinstance(document, str):
         return ["Q27 " + document]
     if not isinstance(document, dict):
         return ["Q27 the output is not an object"]
+    supplied = _snapshots(list(catalogues), _Report())
     problems = []
     add = problems.append
     for key, ok in (("schema", lambda x: x == "library-answer/1"), ("library", lambda x: _isstr(x) and bool(x)),
@@ -979,10 +1013,11 @@ def check_answer(document, path, as_of=None):
             q = fold.get("question", d["question"])
             if q is not None and d["question_sha256"] not in _question_hashes(q) and not any("stale" in n.lower() for n in notes):
                 add("Q43 an answer that does not match its question is shown without a stale note")
-        if d.get("blocks_checked") is True and not any("not known" in n.lower() for n in notes):
-            q = fold.get("question", did)
-            if q is not None:
+        for row in d.get("block_checks") if _checks_ok(d.get("block_checks")) else []:
+            if row["checked"] and row["catalogue"] is not None and row["catalogue"]["library"] not in supplied \
+                    and not any("not known" in n.lower() for n in notes):
                 add("Q42 a checked question is shown without saying its staleness is not known")
+                break
     if any(re.search(r"(accepted|rejected)-stated", t) for t in shown_texts):
         stated = True
     if stated and not any("stated" in n for n in notes):
@@ -1132,8 +1167,14 @@ def check_context(document, path, as_of=None):
                     and winner is not None and fold.get("decision", winner)["decision"] == "accept")
         if status == "stated" and not accepted:
             add(f"Q13 {qid} marks an answer stated without an accepting decision that counts")
-        if status == "suggested" and accepted and a.get("by_model") is not True:
-            add(f"Q13 {qid} marks an accepted answer suggested")
+        if status == "suggested" and accepted:
+            add(f"Q13 {qid} marks an accepted answer suggested (a model's too: it is stated, and by_model says who drafted it)")
+        if e["state"] != states.get(qid):
+            add(f"Q08 {qid} shows the state {fold_line(str(e['state']))[:30]}, derived {states.get(qid)}")
+        if e["answer_id"] != got:
+            add(f"Q27 {qid} names {fold_line(str(e['answer_id']))[:20]} as its answer, but the entry shows {got}")
+        if e["by_model"] is not a.get("by_model"):
+            add(f"Q44 {qid} shows by_model as {e['by_model']!r}, the stored answer says {a.get('by_model')!r}")
     for qid in fold.ids("question"):
         q = fold.get("question", qid)
         if _isstr(lib) and tok(q.get("asked-by")) == tok(lib) and qid not in seen \

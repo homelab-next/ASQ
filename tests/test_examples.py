@@ -34,8 +34,9 @@ class Made(unittest.TestCase):
         s = store.read(str(EXAMPLES))
         for q in s.records["question"].values():
             f = q.fields
-            self.assertEqual(f["content_hash"], canon.sha256({"kind": f["kind"], "text": f["text"].casefold(),
-                                                              "blocks": sorted(f["blocks"])}))
+            raw = json.loads((EXAMPLES / "questions" / f"{q.id}.json").read_text(encoding="utf-8"))
+            self.assertEqual(raw["content_hash"], canon.sha256({k: v for k, v in raw.items() if k != "content_hash"}), q.id)
+            self.assertEqual(q.sha256, raw["content_hash"])
         for kind, field, target in (("answer", "question_sha256", "question"), ("assignment", "question_sha256", "question"),
                                     ("decision", "answer_sha256", "answer")):
             for r in s.records[kind].values():
@@ -62,7 +63,7 @@ class Made(unittest.TestCase):
         self.assertEqual((code, found["data"]["staleness"]), (3, "stale"))
         self.assertIn("stale: the target content has changed since this question was written", found["notes"])
         code, found, _ = run_json(["get", "ASQ-0003"])
-        self.assertEqual(found["data"]["record"]["blocks_checked"], False)
+        self.assertEqual([r["checked"] for r in found["data"]["record"]["block_checks"]], [False])
         self.assertIn("blocks: not checked (no catalogue for plans)", found["data"]["record"]["defaults"])
 
 

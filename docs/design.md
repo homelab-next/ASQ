@@ -74,9 +74,19 @@ The question record, stored as JSON. Fields:
 | `defaults` | list of strings | every default applied, each with exact wording |
 | `gap_notes` | list of strings | notes about missing or stale evidence |
 | `created` | string | `YYYY-MM-DD`, supplied by the caller |
-| `content_hash` | string | SHA-256 of the canonical JSON of the question's fields |
+| `content_hash` | string | the question's hash: see below |
+| `block_checks` | list of tables | one row for each `blocks` entry, in order: see 2.7 |
 
 A question record holds NO `state` field and NO `trust_status` field. Both are computed on every read (section 5).
+
+**The question's hash.** `content_hash` is the SHA-256 of the canonical JSON of these sixteen fields of the record, the
+record without `content_hash` itself: `schema`, `id`, `kind`, `text`, `asked-by`, `answerable-by`, `why`, `blocks`,
+`priority`, `due`, `triage`, `replaces`, `defaults`, `gap_notes`, `created`, `block_checks`. It is the ONE hash of a
+question: wherever this design says "the question's hash" or "the SHA-256 of the question's canonical JSON" it means this
+value (an assignment's and an answer's `question_sha256` equal the `content_hash` of the question they were written
+against). A key that is not one of the sixteen changes no hash. A stored `content_hash` that is not what the sixteen
+fields hash to is a break (Q05); a record bound to a different hash is stale. A duplicate (2.5) is found by the
+(kind, folded text, sorted blocks) of two questions, not by a hash.
 
 ### 1.2 `asq-assignment/1`
 
@@ -87,7 +97,7 @@ An assignment record, stored as JSON. Fields:
 | `schema` | string | `"asq-assignment/1"` |
 | `id` | string | `ASG-NNNN`, four digits, sequential within the data folder |
 | `question` | string | the ASQ id this assignment is about |
-| `question_sha256` | string | SHA-256 of the question's canonical JSON |
+| `question_sha256` | string | the question's hash (`content_hash`, see 1.1) |
 | `to` | string | who is asked to answer: a role, a person, or a library token |
 | `by` | string | the person who made the assignment |
 | `date` | string | `YYYY-MM-DD` |
@@ -102,7 +112,7 @@ An answer record, stored as JSON. Fields:
 | `schema` | string | `"asq-answer/1"` |
 | `id` | string | `ANS-NNNN`, four digits, sequential within the data folder |
 | `question` | string | the ASQ id this answer is about |
-| `question_sha256` | string | SHA-256 of the question's canonical JSON |
+| `question_sha256` | string | the question's hash (`content_hash`, see 1.1) |
 | `text` | string | the answer text, max 1000 characters, folded to a single printable line |
 | `by` | string | who answered: a person's name or a library token |
 | `by_model` | boolean | `true` when a model drafted the answer; always `suggested` |
@@ -124,11 +134,15 @@ A decision is its OWN record, never fields on an answer. Written by `asq accept`
 | `id` | string | `DEC-NNNN`, four digits, sequential within the data folder |
 | `question` | string | the ASQ id this decision is about |
 | `answer` | string | the ANS id this decision is about |
-| `answer_sha256` | string | SHA-256 of the answer's canonical JSON |
+| `answer_sha256` | string | the answer's hash: see below |
 | `decision` | string | `"accept"` or `"reject"` |
 | `by` | string | the person who decided |
 | `date` | string | `YYYY-MM-DD` |
-| `reason` | string or null | required for reject; null for accept |
+| `reason` | string or null | required for reject; optional for accept (the text when given, else null) |
+
+**The answer's hash.** The SHA-256 of the canonical JSON of these twelve fields of the answer record (an answer holds no
+hash of its own): `schema`, `id`, `question`, `question_sha256`, `text`, `by`, `by_model`, `date`, `evidence`,
+`confidence`, `defaults`, `gap_notes`. A key that is not one of the twelve changes no hash.
 
 A decision whose `answer_sha256` does not match the current answer's hash counts for nothing. It is reported as
 stale: the answer carries a note `"stale: the decision was written against a different version of the answer"`
@@ -246,7 +260,8 @@ named with its reason in the answer's `notes`, and the command exits 3. Exit 2 o
 ### 2.5 Duplicates
 
 The same `(kind, folded text, sorted blocks)` is not stored twice. The intake answer states: `"duplicate: content
-hash matches ASQ-NNNN, not stored"`. Exit 0.
+hash matches ASQ-NNNN, not stored"` ("content" is the (kind, folded text, sorted blocks) of the question, not its
+`content_hash`). Exit 0.
 
 ### 2.6 Caps with counted cuts
 
@@ -271,19 +286,26 @@ For a question with a `blocks` entry of the form `<token>:<id>` and a snapshot f
 the first `:`; the left part is the token, the right part is the ID. A piece that equals an item `id` of the
 snapshot exactly (same case) is a match. The rule:
 
-| Matches (distinct IDs) | `blocks_checked` | Row added |
-|---|---|---|
-| exactly one match | `true` | none |
-| no match | `false` | gap note `"names no item of the <token> catalogue"` |
-| more than one match | `false` | gap note `"names <N> items of the <token> catalogue: a person must choose"` |
-| no snapshot for `<token>` | `false` | `defaults` row `"blocks: not checked (no catalogue for <token>)"` |
+Each `blocks` entry is checked on its own and its result is stored as one row of `block_checks`, in the order of `blocks`:
+`{"ref": <the entry>, "checked": <boolean>, "catalogue": null or {library, version, content_sha256} of the snapshot used,
+"item_sha256": null or the item's `sha256` from that snapshot, "reason": null or the words that say why it is not
+checked}`. A checked row has a catalogue, an item hash and no reason; an unchecked row has none of the first two and a
+reason. A question may be checked for some entries and not for others.
 
-New fields of `asq-question/1`: `blocks_checked` (boolean), `catalogue` (`null`, or `{library, version,
-content_sha256}` of the snapshot used) and `item_sha256` (`null`, or the item's `sha256` from that snapshot).
+| Matches (distinct IDs) | `checked` | `reason` | Row added to the question |
+|---|---|---|---|
+| exactly one match | `true` | null | none |
+| no match | `false` | `"names no item of the <token> catalogue"` | the same text as a gap note |
+| more than one match | `false` | `"names <N> items of the <token> catalogue: a person must choose"` | the same text as a gap note |
+| no snapshot for `<token>` | `false` | `"no catalogue for <token>"` | `defaults` row `"blocks: not checked (no catalogue for <token>)"` |
+| not of the form `<token>:<id>` | `false` | `"an entry is not of the form <token>:<id>"` | `defaults` row `"blocks: not checked (an entry is not of the form <token>:<id>)"` |
 
-**Staleness.** A checked question is stale when a snapshot supplied on a later read holds that item with a different
+A question with no `blocks` has `block_checks: []`. A record that lacks `block_checks` is read as `[]`.
+
+**Staleness.** A checked row is stale when a snapshot supplied on a later read holds that item with a different
 `sha256`, or no longer holds it (note `"stale: the item is no longer in the <token> catalogue"`). With no snapshot
-on the read, staleness is not known and the answer says so in `notes`; it is never assumed fresh.
+on the read, staleness is not known and the answer says so in `notes`; it is never assumed fresh. The independent checker
+says it once for a folder (one note for all its checked rows).
 
 ### 2.8 Never silently dropped
 
@@ -304,7 +326,7 @@ available; that is the host's work. The assignment names who is asked to answer 
 `asq answer ASQ-NNNN --text T --by N --date D [--evidence H] [--confidence C] [--by-model] --json` creates an
 `asq-answer/1` record.
 
-An answer is bound to the question's hash: `question_sha256` is the SHA-256 of the question's canonical JSON. If
+An answer is bound to the question's hash: `question_sha256` is the question's `content_hash` (1.1). If
 the question changes after the answer is written, the answer's hash no longer matches and the answer is reported
 as stale.
 
@@ -316,13 +338,18 @@ locator (text, max 1000 characters, no path). No URL, no file path, no host name
 A model may draft an answer: it is stored with `by_model: true`, always `suggested`, and never accepted without a
 person. The answer's `confidence` is set to `low` when `by_model` is true and no explicit confidence is given.
 
+A person may accept a model's answer. The decision is a stated one like any other (`accepted-stated`) and the answer
+KEEPS `by_model: true`: nothing erases that a model drafted it. An export entry of such an answer is `stated` AND
+says in its `answer_by` line that a model drafted it (a model's answer is never shown as stated without a decision, and
+never as stated without that sentence).
+
 ## 4. Decisions on answers
 
 ### 4.1 Accept
 
 `asq accept ASQ-NNNN --by N --date D [--reason R] --json` creates an `asq-decision/1` record with
-`decision: "accept"`. The decision is bound to the answer's hash: `answer_sha256` is the SHA-256 of the answer's
-canonical JSON.
+`decision: "accept"`. The decision is bound to the answer's hash: `answer_sha256` is the answer's hash (1.3). `--reason` is
+optional for an accept: stored when given, null otherwise.
 
 Only a person accepts or rejects an answer. A model may draft an answer, but its suggestion is labelled
 `suggested` and counts for nothing until a person confirms it.
@@ -443,6 +470,7 @@ writes into the private overlay or any library: a person or the host places the 
 | `accept` | `ASQ-NNNN --by N --date D [--reason R] [--json]` | `library-answer/1` | done | — | refused (duplicate ID) | unknown ID |
 | `reject` | `ASQ-NNNN --by N --date D --reason R [--json]` | `library-answer/1` | done | — | refused (duplicate ID) | unknown ID |
 | `export` | `--for TOKEN [--as-of D] [--json]` | `library-answer/1` | done | — | refused | — |
+| `check` | `[--catalogue FILE]... [--as-of D] [--json]` | `library-answer/1` | no problem, no note | only notes | one or more problems | the data folder cannot be read |
 
 ### 7.2 Exit codes
 
@@ -579,11 +607,11 @@ Q01. A question's `id` matches `ASQ-\d{4,}` and is unique within the data folder
 Q02. An assignment's `id` matches `ASG-\d{4,}` and is unique within the data folder.
 Q03. An answer's `id` matches `ANS-\d{4,}` and is unique within the data folder.
 Q04. A decision's `id` matches `DEC-\d{4,}` and is unique within the data folder.
-Q05. A question's `content_hash` is the SHA-256 of the canonical JSON of its fields.
+Q05. A question's `content_hash` is the SHA-256 of the canonical JSON of the sixteen fields listed in 1.1.
 Q06. Two questions with the same `(kind, folded text, sorted blocks)` are never both stored; the second is reported as a duplicate.
 Q07. No record holds a `state`, `trust_status` or `stale` field; these are computed on every read.
 Q08. A state shown in an output equals the state derived from the records present.
-Q09. A decision's `answer_sha256` is the SHA-256 of the answer's canonical JSON; a decision whose hash does not match is reported as stale and does not affect computed state.
+Q09. A decision's `answer_sha256` is the answer's hash (the twelve fields of 1.3); a decision whose hash does not match is reported as stale and does not affect computed state.
 Q10. A stated decision is never shown without the word "stated" in the answer's notes.
 Q11. `asq accept` and `asq reject` require `--by` and `--date` arguments.
 Q12. A question's trust status is never `reviewed` or `tested` from a data file alone.
@@ -614,10 +642,10 @@ Q36. Records are written once and never edited by the library; a changed questio
 Q37. Every cut is counted in the answer.
 Q38. IDs are unique within the data folder for each record type.
 Q39. Hashes recompute from the stored records.
-Q40. A question with `blocks_checked: true` holds a `catalogue` object and an `item_sha256`, and its `blocks` entry is an item ID of that snapshot when the snapshot is supplied.
-Q41. A question with `blocks_checked: false` holds `catalogue: null` or a gap note or `defaults` row that says why the blocks are not checked.
+Q40. A `block_checks` row with `checked: true` holds a `catalogue` object and an `item_sha256`, and its `ref` is an entry of `blocks` that names an item ID of that snapshot when the snapshot is supplied.
+Q41. A `block_checks` row with `checked: false` holds a `catalogue` of null, an `item_sha256` of null and a `reason`; the question's gap notes or `defaults` say it too.
 Q42. A read without a catalogue snapshot never shows a checked question as fresh: its staleness is stated as not known.
-Q43. An answer's `question_sha256` is the SHA-256 of the question's canonical JSON; an answer whose hash does not match is reported as stale.
+Q43. An answer's `question_sha256` is the question's `content_hash`; an answer whose hash does not match is reported as stale.
 Q44. A model's answer (`by_model: true`) is never shown as `accepted-stated` without a person's decision record.
 Q45. `asq export` never writes into the private overlay or any library; it only prints.
 
@@ -628,6 +656,12 @@ Q45. `asq export` never writes into the private overlay or any library; it only 
 An independent checker is written by a different author than the builder. It reads the design and the invariants
 (Q01–Q45) and checks that the implementation satisfies each one. The checker imports neither the package nor the
 builder's test code.
+
+The checker is wired into the library (`asqlib/checkhook.py`): every write command is checked before it is kept. The
+folder as it WOULD be goes through the checker; a hard problem the write would ADD is refused (exit 1, the checker's
+reasons, nothing written); a problem the folder already had is not the write's, so a damaged folder can still be written
+to. `asq check` runs the checker over a data folder. Every `--json` answer of the tests goes through the checker's
+`check_answer`, every export through `check_context`, and the states shown equal the checker's `derive_states`.
 
 ### 12.2 Leaf-mutation
 

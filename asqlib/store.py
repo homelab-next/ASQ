@@ -26,8 +26,7 @@ SPECS = {
         ("kind", "text", ""), ("text", "text", ""), ("asked-by", "text?", None), ("answerable-by", "text?", None),
         ("why", "text", ""), ("blocks", "list", []), ("priority", ("word", PRIORITIES), "normal"), ("due", "due", None),
         ("triage", ("word?", TRIAGES), None), ("replaces", "id?", None), ("defaults", "list", []),
-        ("gap_notes", "list", []), ("created", "date", ""), ("content_hash", "hex", ""), ("blocks_checked", "bool", False),
-        ("catalogue", "catalogue", None), ("item_sha256", "hex?", None)],
+        ("gap_notes", "list", []), ("created", "date", ""), ("content_hash", "hex", ""), ("block_checks", "checks", [])],
     "assignment": [
         ("question", "text", ""), ("question_sha256", "hex", ""), ("to", "text", ""), ("by", "text", ""),
         ("date", "date", ""), ("due", "date?", None)],
@@ -41,7 +40,7 @@ SPECS = {
 }
 RESERVED = ("schema", "id")
 # fields a record may lack with no note: the rows of defaults and gap notes
-OPTIONAL = (("question", "gap_notes"), ("question", "defaults"), ("answer", "gap_notes"), ("answer", "defaults"))
+OPTIONAL = (("question", "block_checks"), ("question", "gap_notes"), ("question", "defaults"), ("answer", "gap_notes"), ("answer", "defaults"))
 _QUESTION_ID = text.record_id("ASQ")
 
 
@@ -106,13 +105,34 @@ def _read(how, value):
     if how == "list":
         return (list(value), True) if _texts(value) else (None, False)
     if how == "catalogue":
-        if value is None:
-            return None, True
-        ok = (isinstance(value, dict) and isinstance(value.get("library"), str) and isinstance(value.get("version"), str)
-              and isinstance(value.get("content_sha256"), str) and HEX.fullmatch(value["content_sha256"]))
-        return ({"library": value["library"], "version": value["version"], "content_sha256": value["content_sha256"]},
-                True) if ok else (None, False)
+        return _catalogue(value)
+    if how == "checks":
+        if not isinstance(value, list) or len(value) > 100:
+            return None, False
+        rows = []
+        for row in value:
+            if not (isinstance(row, dict) and isinstance(row.get("ref"), str) and isinstance(row.get("checked"), bool)):
+                return None, False
+            held, good = _catalogue(row.get("catalogue"))
+            item, reason = row.get("item_sha256"), row.get("reason")
+            if not (good and (item is None or (isinstance(item, str) and HEX.fullmatch(item)))
+                    and (reason is None or isinstance(reason, str))):
+                return None, False
+            if row["checked"] and (held is None or item is None):     # a claim of a check with nothing to show is not believed
+                return None, False
+            rows.append({"ref": row["ref"], "checked": row["checked"], "catalogue": held, "item_sha256": item,
+                         "reason": reason})
+        return rows, True
     raise ValueError(how)
+
+
+def _catalogue(value):
+    if value is None:
+        return None, True
+    ok = (isinstance(value, dict) and isinstance(value.get("library"), str) and isinstance(value.get("version"), str)
+          and isinstance(value.get("content_sha256"), str) and HEX.fullmatch(value["content_sha256"]))
+    return ({"library": value["library"], "version": value["version"], "content_sha256": value["content_sha256"]},
+            True) if ok else (None, False)
 
 
 class Record:
@@ -201,7 +221,8 @@ def _record(store, kind, folder, name, document):
     if not isinstance(ident, str) or not text.record_id(prefix).fullmatch(ident):
         raise _Bad(f"its id is not an {prefix} id")
     try:
-        digest = sha256({key: document[key] for key in known if key in document})
+        digest = sha256({key: document[key] for key in known if key in document
+                         and not (kind == "question" and key == "content_hash")})
     except (ValueError, RecursionError):
         raise _Bad("it cannot be hashed") from None
     return ident, digest
@@ -223,10 +244,6 @@ def _fields(store, kind, ident, document):
         else:
             store.notes.append(f"bad value: {field} of {ident}, read as its default")
             fields[field] = default
-    if kind == "question" and fields["blocks_checked"] and (fields["catalogue"] is None or fields["item_sha256"] is None):
-        # a claim of a check that holds nothing to show for it is not believed
-        store.notes.append(f"bad value: blocks_checked of {ident}, read as its default")
-        fields["blocks_checked"] = False
     extra = sorted(key for key in document if key not in [f for f, _, _ in SPECS[kind]] + list(RESERVED))
     if extra:
         names = ", ".join(_name(key)[:40] for key in extra[:UNKNOWN_SHOWN])

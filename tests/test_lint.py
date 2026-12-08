@@ -55,6 +55,13 @@ def setkey(key, value, rehash=False):
     return f
 
 
+def rowkey(n, key, value):
+    def f(r):
+        r["block_checks"][n][key] = value
+        L.rehash(r)
+    return f
+
+
 def delkey(key, rehash=False):
     def f(r):
         r.pop(key)
@@ -111,7 +118,7 @@ CASES = [
     # Q01 to Q04: IDs
     ("Q01 id shape", edit(Q, "ASQ-0005", setkey("id", "ASQ-5")), "Q01", "problems"),
     ("Q01 id not the file name", edit(Q, "ASQ-0005", setkey("id", "ASQ-0055", True)), "Q01", "problems"),
-    ("Q01 kind unknown", edit(Q, "ASQ-0005", setkey("kind", "XYZ", True)), "Q01", "problems"),
+    ("Q01 kind unknown is kept with a note", edit(Q, "ASQ-0005", setkey("kind", "XYZ", True)), "Q01", "notes"),
     ("Q01 kind case", edit(Q, "ASQ-0005", setkey("kind", "pir", True)), "Q01", "notes"),
     ("Q01 priority unknown", edit(Q, "ASQ-0005", setkey("priority", "urgent", True)), "Q01", "notes"),
     ("Q01 triage unknown", edit(Q, "ASQ-0005", setkey("triage", "other", True)), "Q01", "notes"),
@@ -131,7 +138,7 @@ CASES = [
     ("Q07 state", edit(Q, "ASQ-0005", setkey("state", "open")), "Q07", "problems"),
     ("Q07 trust_status", edit("answers", "ANS-0001", setkey("trust_status", "drafted")), "Q07", "problems"),
     ("Q07 stale", edit("decisions", "DEC-0001", setkey("stale", False)), "Q07", "problems"),
-    ("Q07 nested state", edit(Q, "ASQ-0003", lambda r: r["catalogue"].__setitem__("state", "x")), "Q07", "problems"),
+    ("Q07 nested state", edit(Q, "ASQ-0001", lambda r: r["block_checks"][0]["catalogue"].__setitem__("state", "x")), "Q07", "problems"),
     # Q09, Q43: hashes are stale notes
     ("Q09 stale decision", edit("answers", "ANS-0001", setkey("text", "A changed answer.")), "Q09", "notes"),
     ("Q09 decision hash", edit("decisions", "DEC-0001", setkey("answer_sha256", "0" * 64)), "Q09", "notes"),
@@ -143,7 +150,6 @@ CASES = [
     ("Q11 no by", edit("decisions", "DEC-0001", delkey("by")), "SCHEMA", "problems"),
     ("Q11 blank by", edit("decisions", "DEC-0001", setkey("by", " ")), "SCHEMA", "problems"),
     ("Q11 bad date", edit("decisions", "DEC-0001", setkey("date", "2026-02-30")), "SCHEMA", "problems"),
-    ("Q11 accept with a reason", edit("decisions", "DEC-0001", setkey("reason", "ok")), "Q11", "notes"),
     ("Q12 reviewed", edit("answers", "ANS-0001", setkey("reviewed", True)), "Q12", "problems"),
     ("Q12 tested", edit(Q, "ASQ-0005", setkey("tested", True)), "Q12", "problems"),
     # Q16, Q17, Q34
@@ -200,14 +206,24 @@ CASES = [
     # Q39: no float
     ("Q39 float", edit("answers", "ANS-0001", setkey("confidence", 0.5)), "FILE", "problems"),
     # Q40, Q41
-    ("Q40 no item sha", edit(Q, "ASQ-0001", setkey("item_sha256", None, True)), "Q40", "problems"),
-    ("Q40 no catalogue", edit(Q, "ASQ-0001", setkey("catalogue", None, True)), "Q40", "problems"),
-    ("Q40 not that library", edit(Q, "ASQ-0001", setkey("blocks", ["clear:T1003.001"], True)), "Q40", "problems"),
-    ("Q40 item not in the snapshot", edit(Q, "ASQ-0001", setkey("blocks", ["hunt:T0000"], True)), "Q40", "problems"),
-    ("Q40 item sha not the snapshot's", edit(Q, "ASQ-0001", setkey("item_sha256", "2" * 64, True)), "Q40", "problems"),
-    ("Q40 unchecked with item sha", edit(Q, "ASQ-0003", setkey("item_sha256", "2" * 64, True)), "Q40", "problems"),
-    ("Q40 block form", edit(Q, "ASQ-0005", setkey("blocks", ["nocolon"], True)), "Q40", "notes"),
-    ("Q41 unexplained", edit(Q, "ASQ-0003", setkey("gap_notes", [], True)), "Q41", "problems"),
+    ("Q40 no item sha", edit(Q, "ASQ-0001", rowkey(0, "item_sha256", None)), "Q40", "problems"),
+    ("Q40 no catalogue", edit(Q, "ASQ-0001", rowkey(0, "catalogue", None)), "Q40", "problems"),
+    ("Q40 not that library", edit(Q, "ASQ-0001", lambda r: (r.__setitem__("blocks", ["clear:T1003.001"]),
+                                                            r["block_checks"][0].__setitem__("ref", "clear:T1003.001"),
+                                                            L.rehash(r))), "Q40", "problems"),
+    ("Q40 item not in the snapshot", edit(Q, "ASQ-0001", lambda r: (r.__setitem__("blocks", ["hunt:T0000"]),
+                                                                    r["block_checks"][0].__setitem__("ref", "hunt:T0000"),
+                                                                    L.rehash(r))), "Q40", "problems"),
+    ("Q40 item sha not the snapshot's", edit(Q, "ASQ-0001", rowkey(0, "item_sha256", "2" * 64)), "Q40", "problems"),
+    ("Q41 unchecked with item sha", edit(Q, "ASQ-0003", rowkey(0, "item_sha256", "2" * 64)), "Q41", "problems"),
+    ("Q40 one row for each entry", edit(Q, "ASQ-0001", setkey("block_checks", [], True)), "Q40", "problems"),
+    ("Q40 row of another entry", edit(Q, "ASQ-0001", rowkey(0, "ref", "hunt:T1053.005")), "Q40", "problems"),
+    ("Q40 block form", edit(Q, "ASQ-0005", lambda r: (r.__setitem__("blocks", ["nocolon"]),
+                                                      r.__setitem__("block_checks", [L.unchecked("nocolon", "an entry is not of the form <token>:<id>")]),
+                                                      r.__setitem__("defaults", r["defaults"] + ["blocks: not checked (an entry is not of the form <token>:<id>)"]),
+                                                      L.rehash(r))), "Q40", "notes"),
+    ("Q41 no reason", edit(Q, "ASQ-0003", rowkey(0, "reason", None)), "Q41", "problems"),
+    ("Q41 reason in another wording", edit(Q, "ASQ-0003", rowkey(0, "reason", "it was not found")), "Q41", "notes"),
     ("Q41 stray gap note", edit(Q, "ASQ-0003", lambda r: (r["gap_notes"].append("names no item of the clear catalogue"), L.rehash(r))), "Q41", "notes"),
 ]
 
@@ -595,7 +611,8 @@ class Answers(Base):
         self.assertIn("Q32", self.codes(doc))
 
     def test_a_checked_question_says_its_staleness_is_not_known(self):
-        doc = L.envelope("get", {"id": "ASQ-0001", "blocks_checked": True, "state": "accepted-stated"}, notes=[lint.STATED_NOTE])
+        doc = L.envelope("get", {"id": "ASQ-0001", "state": "accepted-stated",
+                                  "block_checks": L.records()["questions"]["ASQ-0001"]["block_checks"]}, notes=[lint.STATED_NOTE])
         self.assertIn("Q42", self.codes(doc))
         doc["notes"].append("staleness is not known: no snapshot")
         self.assertEqual(self.check(doc), [])

@@ -12,7 +12,7 @@
  ],
  "id": "ANS-0004",
  "question": "ASQ-0007",
- "question_sha256": "3d3404837a0aa27505c6dc19aaecbb7f6de0717aef5b2a31a7815fcbf736a74f",
+ "question_sha256": "cf0441dddc3e2cec327684f600fb8078f18df5f80c99ae5502491be710b24867",
  "schema": "asq-answer/1",
  "text": "Probably yes: the hunt reads the service install events."
 }

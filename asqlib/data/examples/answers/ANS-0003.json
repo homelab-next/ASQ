@@ -12,7 +12,7 @@
  ],
  "id": "ANS-0003",
  "question": "ASQ-0005",
- "question_sha256": "f7e709ca9bc7b4460fcaec78a3190d2b4291fae73868bbd3f4ecc173b51b3d56",
+ "question_sha256": "3df12488975d022dd9ba8dd35d398f7a3fc1ac414bf66ec89bbbcd9d38e69e6f",
  "schema": "asq-answer/1",
  "text": "Nobody: the rule holds for everyone."
 }

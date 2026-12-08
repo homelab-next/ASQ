@@ -1,10 +1,9 @@
 {
  "answerable-by": null,
  "asked-by": "clear",
+ "block_checks": [],
  "blocks": [],
- "blocks_checked": false,
- "catalogue": null,
- "content_hash": "77c9376a2b1142fce8b00a75e57ffc8c3aecc17e91ace47a25d13c3f48a2920f",
+ "content_hash": "3df12488975d022dd9ba8dd35d398f7a3fc1ac414bf66ec89bbbcd9d38e69e6f",
  "created": "2026-01-05",
  "defaults": [
   "priority: normal (default)"
@@ -12,7 +11,6 @@
  "due": null,
  "gap_notes": [],
  "id": "ASQ-0005",
- "item_sha256": null,
  "kind": "FFIR",
  "priority": "normal",
  "replaces": null,

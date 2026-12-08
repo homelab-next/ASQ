@@ -19,7 +19,7 @@ import tomllib
 from . import contract, text, write
 from .canon import dumps, sha256
 from .files import Unreadable, read_file
-from .model import (ASK_SCHEMA, BLOCK_DEFAULT, BLOCK_GAP, BLOCKS_CAP, DEFAULT_PRIORITY, DEFAULT_ROWS, GAP, GAP_FIELD,
+from .model import (ASK_SCHEMA, BLOCK_DEFAULT, BLOCK_GAP, BLOCK_REASON, BLOCKS_CAP, DEFAULT_PRIORITY, DEFAULT_ROWS, GAP, GAP_FIELD,
                     GAP_NOTES_CAP, INTAKE_FILES_CAP, INTAKE_ROWS_CAP, KINDS, KINDS_OF_QUESTION, LIST_CAP, NOTE_CAP, OTHER,
                     PRIORITIES, ROWS_CAP, STANDING_DUE, TEXT_CAP, TRIAGES, ROW_KEYS)
 from .snapshot import matches, split_reference
@@ -98,7 +98,7 @@ class Reading:
         self.fields = f
         self.rows_gaps, self.rows_defaults = [], []
         self.check_blocks(snaps)
-        self.content_hash = sha256({"kind": f["kind"], "text": text.fold(f["text"]), "blocks": sorted(f["blocks"])})
+        self.dup_key = sha256({"kind": f["kind"], "text": text.fold(f["text"]), "blocks": sorted(f["blocks"])})
 
     # ---- one field at a time -----------------------------------------------------------------------------------------
 
@@ -199,36 +199,35 @@ class Reading:
     # ---- the `blocks` reference check against catalogue snapshots (design 2.7) ------------------------------------------
 
     def check_blocks(self, snaps):
+        """One row of `block_checks` for each `blocks` entry (design 2.7), and the gap notes and defaults rows they bring."""
         f = self.fields
-        f["blocks_checked"], f["catalogue"], f["item_sha256"] = False, None, None
-        entries = f["blocks"]
-        if not entries:
-            return
-        gaps, defaults, found = [], [], None
-        for entry in entries:
+        f["block_checks"] = []
+        gaps, defaults = [], []
+        for entry in f["blocks"]:
+            row = {"ref": entry, "checked": False, "catalogue": None, "item_sha256": None, "reason": None}
+            f["block_checks"].append(row)
             token, _ = split_reference(entry)
             if token is None:
                 defaults.append(BLOCK_DEFAULT["no_reference"])
+                row["reason"] = BLOCK_REASON["no_reference"]
                 continue
             label = text.safe_id(token)
             snap = snaps.get(token)
             if snap is None:
                 defaults.append(BLOCK_DEFAULT["no_snapshot"].format(t=label))
+                row["reason"] = BLOCK_REASON["no_snapshot"].format(t=label)
                 continue
             ids = matches(snap, entry)
             if len(ids) == 1:
-                found = (snap, ids[0])
+                row.update(checked=True, item_sha256=snap.ids[ids[0]],
+                           catalogue={"library": snap.library, "version": snap.version,
+                                      "content_sha256": snap.content_sha256})
             elif not ids:
                 gaps.append(BLOCK_GAP["none"].format(t=label))
+                row["reason"] = gaps[-1]
             else:
                 gaps.append(BLOCK_GAP["many"].format(t=label, n=len(ids)))
-        if len(entries) > 1:
-            defaults.append(BLOCK_DEFAULT["several"])
-        elif found is not None:
-            snap, ident = found
-            f["blocks_checked"] = True
-            f["catalogue"] = {"library": snap.library, "version": snap.version, "content_sha256": snap.content_sha256}
-            f["item_sha256"] = snap.ids[ident]
+                row["reason"] = gaps[-1]
         self.rows_gaps, self.rows_defaults = list(dict.fromkeys(gaps)), list(dict.fromkeys(defaults))
 
     def kept_gaps(self):
@@ -237,16 +236,22 @@ class Reading:
         return every[:GAP_NOTES_CAP], max(0, len(every) - GAP_NOTES_CAP)
 
 
+def seal(record):
+    """Put the question's hash in it: the SHA-256 of the sixteen other fields (design 1.1). Done again when a field changes."""
+    record["content_hash"] = sha256({k: v for k, v in record.items() if k != "content_hash"})
+    return record
+
+
 def question(reading, ident, replaces, date):
     """The asq-question/1 record."""
     gaps, _ = reading.kept_gaps()
     f = reading.fields
-    return {"schema": KINDS["question"][1], "id": ident, "kind": f["kind"], "text": f["text"], "asked-by": f["asked-by"],
+    record = {"schema": KINDS["question"][1], "id": ident, "kind": f["kind"], "text": f["text"], "asked-by": f["asked-by"],
             "answerable-by": f["answerable-by"], "why": f["why"], "blocks": f["blocks"], "priority": f["priority"],
             "due": f["due"], "triage": f["triage"], "replaces": replaces,
             "defaults": reading.defaults + reading.rows_defaults, "gap_notes": gaps, "created": date,
-            "content_hash": reading.content_hash, "blocks_checked": f["blocks_checked"], "catalogue": f["catalogue"],
-            "item_sha256": f["item_sha256"]}
+            "block_checks": f["block_checks"]}
+    return seal(record)
 
 
 def _name(path):
@@ -298,15 +303,15 @@ def _plan_rows(library, rows, snaps, date, number, seen, notes, label):
             if dropped:
                 what.append(f"{dropped} gap notes")
             notes.append(f"cut: {label} row {position}: {', '.join(what)}")
-        if reading.content_hash in seen:
-            result.update(result="duplicate", of=seen[reading.content_hash])
-            notes.append(f"{label} row {position}: duplicate: content hash matches {seen[reading.content_hash]}, not stored")
+        if reading.dup_key in seen:
+            result.update(result="duplicate", of=seen[reading.dup_key])
+            notes.append(f"{label} row {position}: duplicate: content hash matches {seen[reading.dup_key]}, not stored")
             continue
         number += 1
         ident = f"ASQ-{number:04d}"
         result["id"] = ident
         plan.append((result, question(reading, ident, replaces, date)))
-        seen[reading.content_hash] = ident
+        seen[reading.dup_key] = ident
     return plan, results, cut
 
 
@@ -324,6 +329,7 @@ def _write(root, plan):
                 # the number was taken since the folder was read: the next one is highest plus one
                 top += 1
                 record["id"] = f"ASQ-{top:04d}"
+                seal(record)
                 result["id"] = record["id"]
             except (OSError, write.FolderError):
                 return kept, (f"{record['id']} could not be written, so nothing more was stored; records stored before it "
@@ -340,7 +346,8 @@ def _refuse(command, code, message, library, problems=(), nearest=()):
 def _seen(library):
     seen = {}
     for record in library.store.ordered("question"):
-        seen.setdefault(record.fields["content_hash"], record.id)
+        f = record.fields
+        seen.setdefault(sha256({"kind": f["kind"], "text": text.fold(f["text"]), "blocks": sorted(f["blocks"])}), record.id)
     return seen
 
 
@@ -484,6 +491,7 @@ def run_ask(library, root, row, date, snaps, replaces=None):
     plan, results, cut = _plan_rows(library, [(1, reading_row)], snaps, date, number, seen, notes, "the question")
     if replaces is not None and plan:
         plan[0][1]["replaces"] = replaces
+        seal(plan[0][1])
     refused = _store(library, root, "ask", plan, results, notes, snaps, cut, None)
     if refused is not None:
         return refused
@@ -495,7 +503,8 @@ def run_ask(library, root, row, date, snaps, replaces=None):
     data = {"written": root is not None and bool(plan), "result": result["result"], "id": result["id"], "of": result["of"],
             "gaps": result["gaps"], "questions": results}
     if record is not None:
-        data["blocks_checked"] = record["blocks_checked"]
+        data["blocks_checked"] = sum(1 for row in record["block_checks"] if row["checked"])
+        data["blocks"] = len(record["block_checks"])
         data["state"] = "open"
     verb = {"stored": "stored", "would-store": "would be stored", "duplicate": "is a duplicate of " + str(result["of"])}[
         result["result"]]

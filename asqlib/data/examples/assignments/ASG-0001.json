@@ -4,7 +4,7 @@
  "due": "2026-02-01",
  "id": "ASG-0001",
  "question": "ASQ-0001",
- "question_sha256": "92d2652651b269209665e3731ebd8c526ed994545e503c1a010f5d691f75d5d2",
+ "question_sha256": "5062f1ca5c753e051eb05276aa92a939aa89a16d61ac021131723fcb82f4f16c",
  "schema": "asq-assignment/1",
  "to": "intel-desk"
 }

@@ -6,7 +6,7 @@ from pathlib import Path
 
 KNOWN = {
     "question": ("schema", "id", "kind", "text", "asked-by", "answerable-by", "why", "blocks", "priority", "due", "triage",
-                 "replaces", "defaults", "gap_notes", "created", "content_hash", "blocks_checked", "catalogue", "item_sha256"),
+                 "replaces", "defaults", "gap_notes", "created", "block_checks"),     # the sixteen fields of the question's hash (design 1.1)
     "answer": ("schema", "id", "question", "question_sha256", "text", "by", "by_model", "date", "evidence", "confidence",
                "defaults", "gap_notes"),
 }

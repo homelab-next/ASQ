@@ -118,16 +118,26 @@ class Snapshots:
 
     def staleness(self, question):
         """(`fresh`, `stale`, `not-known` or `not-applicable`, the note that says it or None) of a question's fields: a
-        checked question is stale when the snapshot holds its item with another hash, or no longer holds it (design 2.7)."""
-        if not question["blocks_checked"]:
+        checked reference is stale when the snapshot holds its item with another hash, or no longer holds it (design 2.7).
+        With several checked references the worst one gives the word and the notes are joined."""
+        rows = [row for row in question["block_checks"] if row["checked"]]
+        if not rows:
             return "not-applicable", None
-        catalogue = question["catalogue"]
-        found = self.get(catalogue["library"])
-        label = text.safe_id(catalogue["library"])
+        order, worst, said = {"fresh": 0, "not-known": 1, "stale": 2}, "fresh", []
+        for row in rows:
+            word, note = self._staleness_of(row)
+            if order[word] > order[worst]:
+                worst = word
+            if note and note not in said:
+                said.append(note)
+        return worst, "; ".join(said) or None
+
+    def _staleness_of(self, row):
+        found = self.get(row["catalogue"]["library"])
+        label = text.safe_id(row["catalogue"]["library"])
         if found is None:
             return "not-known", NOT_KNOWN
-        entry = question["blocks"][0] if question["blocks"] else ""
-        ids = matches(found, entry)
+        ids = matches(found, row["ref"])
         if not ids:
             if found.cut or found.skipped:
                 return "not-known", (f"staleness not known: the {label} snapshot was cut or has items left out, so a missing "
@@ -135,7 +145,7 @@ class Snapshots:
             return "stale", f"stale: the item is no longer in the {label} catalogue"
         if len(ids) > 1:
             return "stale", f"stale: the reference now names {len(ids)} items of the {label} catalogue: a person must choose"
-        if found.ids[ids[0]] != question["item_sha256"]:
+        if found.ids[ids[0]] != row["item_sha256"]:
             return "stale", "stale: the target content has changed since this question was written"
         return "fresh", None
 

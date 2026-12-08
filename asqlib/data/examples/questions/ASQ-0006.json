@@ -1,10 +1,9 @@
 {
  "answerable-by": null,
  "asked-by": "clear",
+ "block_checks": [],
  "blocks": [],
- "blocks_checked": false,
- "catalogue": null,
- "content_hash": "33391232f1e0f7e29420849b4187b2febc146433bf55f1c61c0a36866b08fd7c",
+ "content_hash": "efda75dfaf7b25b458c15db5d4ea2f3d8e6f4f9fed8b32c97d0522e513e163a2",
  "created": "2026-01-05",
  "defaults": [
   "priority: normal (default)"
@@ -15,7 +14,6 @@
   "why not stated: the question names no blocker"
  ],
  "id": "ASQ-0006",
- "item_sha256": null,
  "kind": "other",
  "priority": "normal",
  "replaces": null,

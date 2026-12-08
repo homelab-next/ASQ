@@ -27,11 +27,11 @@ class Ask(unittest.TestCase):
         self.assertEqual((code, found["data"]["id"], found["data"]["written"]), (0, "ASQ-0001", True))
         q = stored(root)
         self.assertEqual({k: q[k] for k in ("kind", "text", "asked-by", "answerable-by", "why", "blocks", "priority", "due",
-                                            "triage", "replaces", "created", "blocks_checked", "catalogue", "item_sha256")},
+                                            "triage", "replaces", "created", "block_checks")},
                          {"kind": "RFI", "text": "Which hosts run the service?", "asked-by": "hunt",
                           "answerable-by": "intel-desk", "why": "Blocks a plan.", "blocks": [], "priority": "high",
                           "due": "2026-05-01", "triage": "collection", "replaces": None, "created": "2026-01-02",
-                          "blocks_checked": False, "catalogue": None, "item_sha256": None})
+                          "block_checks": []})
         self.assertEqual((q["defaults"], q["gap_notes"]), ([], []))
         for key in ("state", "trust_status", "stale"):
             self.assertNotIn(key, q)
@@ -314,6 +314,10 @@ class Caps(unittest.TestCase):
         self.assertIn("cut: 1 files not processed", found["notes"])
 
 
+def checked(q):
+    return [row["checked"] for row in q["block_checks"]]
+
+
 class Blocks(unittest.TestCase):
     def setUp(self):
         self.snaps = tmp(self)
@@ -330,67 +334,75 @@ class Blocks(unittest.TestCase):
     def test_exactly_one_match_is_checked_and_records_the_snapshot_and_the_item_hash(self):
         code, q = self.block("hunt:T1003.001", extra=["--catalogue", self.hunt])
         self.assertEqual(code, 0)
-        self.assertEqual((q["blocks_checked"], q["item_sha256"], q["gap_notes"], q["defaults"]),
-                         (True, "11" * 32, [], ["priority: normal (default)"]))
-        self.assertEqual(q["catalogue"]["library"], "hunt")
-        self.assertEqual(q["catalogue"]["version"], "0.1.0")
-        self.assertRegex(q["catalogue"]["content_sha256"], "^[0-9a-f]{64}$")
+        row, = q["block_checks"]
+        self.assertEqual((row["ref"], row["checked"], row["item_sha256"], row["reason"], q["gap_notes"], q["defaults"]),
+                         ("hunt:T1003.001", True, "11" * 32, None, [], ["priority: normal (default)"]))
+        self.assertEqual(row["catalogue"]["library"], "hunt")
+        self.assertEqual(row["catalogue"]["version"], "0.1.0")
+        self.assertRegex(row["catalogue"]["content_sha256"], "^[0-9a-f]{64}$")
+        for key in ("blocks_checked", "catalogue", "item_sha256"):
+            self.assertNotIn(key, q)
 
     def test_no_match_is_a_gap_note(self):
         _, q = self.block("hunt:T9999", extra=["--catalogue", self.hunt])
-        self.assertEqual((q["blocks_checked"], q["catalogue"], q["item_sha256"]), (False, None, None))
+        self.assertEqual(q["block_checks"], [{"ref": "hunt:T9999", "checked": False, "catalogue": None, "item_sha256": None,
+                                              "reason": "names no item of the hunt catalogue"}])
         self.assertIn("names no item of the hunt catalogue", q["gap_notes"])
 
     def test_more_than_one_match_is_a_gap_note_a_person_must_choose(self):
         _, q = self.block("hunt:T1003.001 and T1055", extra=["--catalogue", self.hunt])
-        self.assertFalse(q["blocks_checked"])
+        self.assertEqual(checked(q), [False])
         self.assertIn("names 2 items of the hunt catalogue: a person must choose", q["gap_notes"])
 
     def test_no_snapshot_for_the_token_is_a_defaults_row(self):
         _, q = self.block("plans:P1", extra=["--catalogue", self.hunt])
-        self.assertFalse(q["blocks_checked"])
+        self.assertEqual((checked(q), q["block_checks"][0]["reason"]), ([False], "no catalogue for plans"))
         self.assertIn("blocks: not checked (no catalogue for plans)", q["defaults"])
         _, q = self.block("hunt:T1003.001")
         self.assertIn("blocks: not checked (no catalogue for hunt)", q["defaults"])
 
     def test_the_item_is_matched_exactly_with_its_case(self):
         _, q = self.block("hunt:t1003.001", extra=["--catalogue", self.hunt])
-        self.assertFalse(q["blocks_checked"])
+        self.assertEqual(checked(q), [False])
         _, q = self.block("hunt:T1003.001.", extra=["--catalogue", self.hunt])      # one trailing dot is stripped
-        self.assertTrue(q["blocks_checked"])
+        self.assertEqual(checked(q), [True])
 
     def test_the_token_is_compared_without_regard_to_case(self):
         _, q = self.block("HUNT:T1055", extra=["--catalogue", self.hunt])
-        self.assertTrue(q["blocks_checked"])
+        self.assertEqual(checked(q), [True])
 
     def test_an_entry_that_is_not_a_reference_is_kept_unchecked(self):
         _, q = self.block("no colon here", extra=["--catalogue", self.hunt])
-        self.assertFalse(q["blocks_checked"])
+        self.assertEqual(checked(q), [False])
         self.assertIn("blocks: not checked (an entry is not of the form <token>:<id>)", q["defaults"])
 
-    def test_more_than_one_entry_is_never_checked_but_still_noted(self):
-        _, q = self.block("hunt:T1003.001", "hunt:T9999", extra=["--catalogue", self.hunt])
-        self.assertEqual((q["blocks_checked"], q["catalogue"], q["item_sha256"]), (False, None, None))
-        self.assertIn("blocks: not checked (more than one entry: one item hash is stored)", q["defaults"])
+    def test_each_of_several_entries_is_checked_with_its_own_reason(self):
+        _, q = self.block("hunt:T1003.001", "hunt:T9999", "plans:P1", extra=["--catalogue", self.hunt])
+        self.assertEqual(checked(q), [True, False, False])
+        self.assertEqual([r["reason"] for r in q["block_checks"]],
+                         [None, "names no item of the hunt catalogue", "no catalogue for plans"])
+        self.assertEqual([r["ref"] for r in q["block_checks"]], q["blocks"])
+        self.assertEqual(q["block_checks"][0]["item_sha256"], "11" * 32)
         self.assertIn("names no item of the hunt catalogue", q["gap_notes"])
+        self.assertIn("blocks: not checked (no catalogue for plans)", q["defaults"])
 
     def test_a_snapshot_that_cannot_be_read_is_named_counts_as_not_supplied_exit_3(self):
         bad = write(self.snaps, "bad.json", "nope")
         code, q = self.block("hunt:T1003.001", extra=["--catalogue", str(bad)])
         self.assertEqual(code, 3)
-        self.assertFalse(q["blocks_checked"])
+        self.assertEqual(checked(q), [False])
 
     def test_a_hand_edited_snapshot_is_not_believed(self):
         found = json.loads(open(self.hunt, encoding="utf-8").read())
         found["items"][0]["sha256"] = "33" * 32
         bad = write(self.snaps, "edited.json", found)
         code, q = self.block("hunt:T1003.001", extra=["--catalogue", str(bad)])
-        self.assertEqual((code, q["blocks_checked"]), (3, False))
+        self.assertEqual((code, checked(q)), (3, [False]))
 
     def test_the_command_line_wins_over_nothing_and_two_for_one_library_use_none(self):
         other = put_snapshot(self.snaps, "hunt2.json", doc("hunt", [("T1003.001", "44" * 32)], version="0.2.0"))
         code, q = self.block("hunt:T1003.001", extra=["--catalogue", self.hunt, "--catalogue", str(other)])
-        self.assertEqual((code, q["blocks_checked"]), (3, False))
+        self.assertEqual((code, checked(q)), (3, [False]))
 
 
 if __name__ == "__main__":

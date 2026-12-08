@@ -31,14 +31,22 @@ def fold(text):
     return " ".join(text.split()).lower()
 
 
+def unchecked(ref, reason):
+    return {"ref": ref, "checked": False, "catalogue": None, "item_sha256": None, "reason": reason}
+
+
+def checked(ref, cat, item):
+    return {"ref": ref, "checked": True, "catalogue": cat, "item_sha256": item, "reason": None}
+
+
 def question(n, kind, text, asked_by, *, why="It blocks a plan.", blocks=(), priority="normal", due=None, triage=None,
-             replaces=None, defaults=None, gaps=(), created="2026-01-05", checked=False, catalogue=None, item=None,
-             answerable_by="analyst"):
+             replaces=None, defaults=None, gaps=(), created="2026-01-05", checks=None, answerable_by="analyst"):
     rec = {"schema": "asq-question/1", "id": f"ASQ-{n:04d}", "kind": kind, "text": text, "asked-by": asked_by,
            "answerable-by": answerable_by, "why": why, "blocks": list(blocks), "priority": priority, "due": due,
            "triage": triage, "replaces": replaces,
            "defaults": list(defaults) if defaults is not None else [], "gap_notes": list(gaps), "created": created,
-           "blocks_checked": checked, "catalogue": catalogue, "item_sha256": item}
+           "block_checks": [dict(c) for c in (checks if checks is not None else
+                                              [unchecked(b, "an entry is not of the form <token>:<id>") for b in blocks])]}
     rec["content_hash"] = sha({k: v for k, v in rec.items() if k != "content_hash"})
     return rec
 
@@ -74,12 +82,14 @@ def records():
     cat = {"library": "hunt", "version": "0.1.0", "content_sha256": snap["content_sha256"]}
     item = snap["items"][0]["sha256"]
     q1 = question(1, "PIR", "Does the renamed dumper still show in process telemetry?", "hunt", blocks=["hunt:T1003.001"],
-                  priority="high", due="2026-06-30", triage="collection", checked=True, catalogue=cat, item=item)
+                  priority="high", due="2026-06-30", triage="collection", checks=[checked("hunt:T1003.001", cat, item)])
     q2 = question(2, "CCIR", "Who approves containment at night?", "clear", why="The containment step waits.",
                   blocks=["clear:INC-0042"], priority="critical",
-                  defaults=["blocks: not checked (no catalogue for clear)"])
+                  defaults=["blocks: not checked (no catalogue for clear)"],
+                  checks=[unchecked("clear:INC-0042", "no catalogue for clear")])
     q3 = question(3, "RFI", "Which hosts run the old agent?", "hunt", blocks=["hunt:T9999"], priority="low", triage="production",
-                  catalogue=cat, gaps=["names no item of the hunt catalogue"])
+                  gaps=["names no item of the hunt catalogue"],
+                  checks=[unchecked("hunt:T9999", "names no item of the hunt catalogue")])
     q4 = question(4, "FFIR", "Is the backup window long enough?", "harden", due="standing", priority="normal",
                   defaults=["priority: normal (default)"])
     q5 = question(5, "PIR", "What does the alert owner list say?", "a person", due="2026-12-31", answerable_by=None)
@@ -122,7 +132,8 @@ def context(recs=None):
     def entry(q, a, status):
         return {"id": q["id"], "kind": q["kind"], "text": q["text"], "priority": q["priority"], "answer": a["text"],
                 "answer_status": status, "answer_by": a["by"], "answer_date": a["date"], "confidence": a["confidence"],
-                "evidence": a["evidence"]}
+                "evidence": a["evidence"], "state": EXPECTED_STATES[q["id"]], "answer_id": a["id"],
+                "by_model": a["by_model"]}
     return {"schema": "asq-context/1", "library": "hunt", "version": "0.1.0", "generated": "2026-12-08",
             "questions": [entry(q1, a1, "stated"), entry(q3, a3, "suggested")]}
 

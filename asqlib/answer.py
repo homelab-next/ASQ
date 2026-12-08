@@ -94,7 +94,8 @@ def sections(record, derived, shown):
         say("summary", "created", f["created"])
         if f["replaces"]:
             say("summary", "replaces", f["replaces"])
-        say("summary", "blocks_checked", _yes(f["blocks_checked"]))
+        checked = sum(1 for row in f["block_checks"] if row["checked"])
+        say("summary", "blocks_checked", f"{checked} of {len(f['block_checks'])}" if f["block_checks"] else "no")
         say("summary", "state", derived.state[ident])
         if f["text"]:
             out["question"] = [shown.line(f["text"], f"text of {ident}")]
@@ -102,12 +103,15 @@ def sections(record, derived, shown):
             out["why"] = [shown.line(f["why"], f"why of {ident}")]
         for item in shown.lines(f["blocks"], f"blocks of {ident}"):
             out.setdefault("blocks", []).append(item)
-        if f["blocks_checked"]:
-            c = f["catalogue"]
-            out.setdefault("blocks", []).append(
-                f"checked against: {shown.line(c['library'], f'catalogue of {ident}', 100)} "
-                f"{shown.line(c['version'], f'catalogue of {ident}', 100)}; catalogue_sha256: {c['content_sha256']}; "
-                f"item_sha256: {f['item_sha256']}")
+        for row in f["block_checks"]:
+            if row["checked"]:
+                c = row["catalogue"]
+                out.setdefault("blocks", []).append(
+                    f"checked against: {shown.line(c['library'], f'catalogue of {ident}', 100)} "
+                    f"{shown.line(c['version'], f'catalogue of {ident}', 100)}; catalogue_sha256: {c['content_sha256']}; "
+                    f"item_sha256: {row['item_sha256']}")
+            elif row["reason"]:
+                out.setdefault("blocks", []).append(f"not checked: {shown.line(row['reason'], f'blocks of {ident}')}")
         _gaps(out, say, f, ident, shown)
     elif record.kind == "assignment":
         for key in ("question", "to", "by", "date"):

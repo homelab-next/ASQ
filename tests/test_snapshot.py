@@ -70,14 +70,18 @@ class Many(unittest.TestCase):
     def test_staleness_of_a_checked_question(self):
         d = tmp(self)
         snaps = snapshot.load([str(write(d, "a.json", s.doc("hunt", [("T1", "22" * 32)])))])
-        q = {"blocks_checked": True, "catalogue": {"library": "hunt", "version": "0.1.0", "content_sha256": "aa" * 32},
-             "blocks": ["hunt:T1"], "item_sha256": "11" * 32}
+        def row(**kw):
+            return {"ref": "hunt:T1", "checked": True, "item_sha256": "11" * 32, "reason": None,
+                    "catalogue": {"library": "hunt", "version": "0.1.0", "content_sha256": "aa" * 32}, **kw}
+        q = {"block_checks": [row()]}
         self.assertEqual(snaps.staleness(q)[0], "stale")
-        self.assertEqual(snaps.staleness({**q, "item_sha256": "22" * 32})[0], "fresh")
-        self.assertEqual(snaps.staleness({**q, "blocks": ["hunt:T9"]})[0], "stale")
-        self.assertEqual(snaps.staleness({**q, "blocks": ["hunt:T1 T9"], "item_sha256": "22" * 32})[0], "fresh")
+        self.assertEqual(snaps.staleness({"block_checks": [row(item_sha256="22" * 32)]})[0], "fresh")
+        self.assertEqual(snaps.staleness({"block_checks": [row(ref="hunt:T9")]})[0], "stale")
+        self.assertEqual(snaps.staleness({"block_checks": [row(item_sha256="22" * 32), row(ref="hunt:T9")]})[0], "stale")
+        self.assertEqual(snaps.staleness({"block_checks": [row(ref="hunt:T1 T9", item_sha256="22" * 32)]})[0], "fresh")
         self.assertEqual(snapshot.load([]).staleness(q)[0], "not-known")
-        self.assertEqual(snaps.staleness({**q, "blocks_checked": False})[0], "not-applicable")
+        self.assertEqual(snaps.staleness({"block_checks": [row(checked=False, catalogue=None, item_sha256=None, reason="x")]})[0],
+                         "not-applicable")
 
 
 if __name__ == "__main__":
