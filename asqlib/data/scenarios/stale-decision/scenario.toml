@@ -1,0 +1,32 @@
+title = "An answer changed by hand after its decision: the decision is stale and counts for nothing"
+
+[[step]]
+run = ["ask", "--kind", "PIR", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Two sites.", "--by", "A. Analyst", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 0
+
+[[step]]
+edit = { file = "answers/ANS-0001.json", old = "Two sites.", new = "Nine sites." }
+
+[[step]]
+run = ["get", "DEC-0001"]
+exit = 3
+notes = ["stale: the decision was written against a different version of the answer"]
+
+[[step]]
+run = ["export", "--for", "hunt"]
+exit = 0
+contains = ["\"answer_status\": \"suggested\""]
+
+[expect.states]
+ASQ-0001 = "answered"
+
+[expect.standing]
+DEC-0001 = "stale"

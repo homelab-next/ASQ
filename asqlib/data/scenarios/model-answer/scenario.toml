@@ -1,0 +1,28 @@
+title = "A model drafts an answer: it is suggested, low, and never accepted without a person"
+
+[[step]]
+run = ["ask", "--kind", "PIR", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Probably two sites.", "--by", "draft-model", "--date", "2026-02-02", "--by-model"]
+exit = 0
+notes = ["suggested: this answer counts for nothing until a person accepts it (a model drafted it)"]
+
+[[step]]
+run = ["export", "--for", "hunt"]
+exit = 0
+contains = ["\"answer_status\": \"suggested\"", "\"by_model\": true", "\"confidence\": \"low\""]
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 0
+notes = ["was drafted by a model: this decision is a person's claim that it is right"]
+
+[[step]]
+run = ["export", "--for", "hunt"]
+exit = 0
+contains = ["\"answer_status\": \"stated\"", "\"by_model\": true"]
+
+[expect.states]
+ASQ-0001 = "accepted-stated"

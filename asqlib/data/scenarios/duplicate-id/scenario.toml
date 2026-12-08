@@ -1,0 +1,26 @@
+title = "Two files with one ID: neither is served and a write is refused until a person removes one"
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+copy = { from = "questions/ASQ-0001.json", to = "questions/ASQ-0001-copy.json" }
+
+[[step]]
+run = ["get", "ASQ-0001"]
+exit = 1
+notes = ["duplicate id: ASQ-0001 appears in two files"]
+
+[[step]]
+run = ["list"]
+exit = 3
+notes = ["duplicate id: ASQ-0001 appears in two files"]
+
+[[step]]
+run = ["ask", "--text", "Another?", "--date", "2026-02-02"]
+exit = 1
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "t", "--by", "a", "--date", "2026-02-02"]
+exit = 1

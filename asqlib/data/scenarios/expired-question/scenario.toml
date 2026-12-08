@@ -1,0 +1,39 @@
+title = "A question past its due date with no accepted answer is expired against --as-of; accepted it is not"
+
+as_of = "2026-06-01"
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--due", "2026-03-01", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Which sites are standing?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--due", "standing", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["get", "ASQ-0001"]
+exit = 0
+notes = ["expiry was not checked"]
+contains = ["\"state\": \"open\""]
+
+[[step]]
+run = ["get", "ASQ-0001", "--as-of", "2026-06-01"]
+exit = 0
+contains = ["\"state\": \"expired\""]
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Two sites.", "--by", "A. Analyst", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["gaps", "--as-of", "2026-06-01"]
+exit = 0
+contains = ["\"type\": \"expired\""]
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 0
+
+[expect.states]
+ASQ-0001 = "accepted-stated"
+ASQ-0002 = "open"

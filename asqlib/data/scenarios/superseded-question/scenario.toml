@@ -1,0 +1,42 @@
+title = "A question that another question replaces is superseded: its answers and decisions count for nothing"
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Two sites.", "--by", "A. Analyst", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 0
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Which hosts run the service, by site?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--replaces", "ASQ-0001", "--date", "2026-02-04"]
+exit = 0
+
+[[step]]
+run = ["get", "ASQ-0001"]
+exit = 0
+notes = ["superseded: ASQ-0002 replaces this question"]
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-05"]
+exit = 1
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "A third wording?", "--replaces", "ASQ-0001", "--date", "2026-02-06"]
+exit = 1
+
+[[step]]
+run = ["export", "--for", "hunt"]
+exit = 0
+absent = ["Two sites."]
+
+[expect.states]
+ASQ-0001 = "superseded"
+ASQ-0002 = "open"
+
+[expect.standing]
+DEC-0001 = "superseded"

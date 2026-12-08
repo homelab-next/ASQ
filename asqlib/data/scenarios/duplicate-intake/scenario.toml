@@ -1,0 +1,19 @@
+title = "The same (kind, folded text, sorted blocks) is not stored twice, in one file or across calls"
+
+[[step]]
+run = ["collect", "@in/one.json", "--date", "2026-02-01"]
+exit = 0
+notes = ["duplicate: content hash matches ASQ-0001, not stored"]
+
+[[step]]
+run = ["collect", "@in/one.json", "--date", "2026-02-02"]
+exit = 0
+contains = ["\"stored\": 0", "\"duplicates\": 2"]
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "which hosts run the service?", "--blocks", "plans:P1", "--blocks", "plans:P2", "--date", "2026-02-03"]
+exit = 0
+notes = ["duplicate: content hash matches ASQ-0001, not stored"]
+
+[expect.states]
+ASQ-0001 = "open"

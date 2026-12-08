@@ -17,9 +17,9 @@ QUERY_WORDS = 10
 class Refusal(Exception):
     """What a question is answered with when it cannot be answered: a code of the contract and what would be right."""
 
-    def __init__(self, code, message, nearest=()):
+    def __init__(self, code, message, nearest=(), notes=()):
         super().__init__(message)
-        self.code, self.nearest = code, list(nearest)
+        self.code, self.nearest, self.notes = code, list(nearest), list(notes)
 
 
 class Item:
@@ -131,7 +131,8 @@ def get(library, ident, section=None, snaps=None):
     record = library.store.find(ident)
     if record is None:
         if any(ident in found for found in library.store.duplicates.values()):
-            raise Refusal("rejected", f"{ident} is in more than one file, so none is served until a person removes one")
+            raise Refusal("rejected", f"{ident} is in more than one file, so none is served until a person removes one",
+                          notes=library.folder_notes())
         near = nearest_ids(library, ident)
         word = "ID" if len(near) == 1 else "IDs"
         said = f"unknown ID {text.safe_id(ident)}" + (f"; nearest valid {word}: {', '.join(near)}" if near else "")
@@ -344,5 +345,5 @@ def run(lib, command, snaps=None, **arguments):
             raise ValueError(command)
     except Refusal as refusal:
         document, incomplete = contract.failure(command, refusal.code, str(refusal), nearest=refusal.nearest,
-                                                private=lib.private), False
+                                                notes=refusal.notes, private=lib.private), False
     return document, contract.exit_of(document, incomplete)

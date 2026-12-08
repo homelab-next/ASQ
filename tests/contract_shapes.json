@@ -872,6 +872,71 @@
    "str"
   ]
  },
+ "library-answer/1 scenarios": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.failed": [
+   "int"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.scenarios": [
+   "list"
+  ],
+  "data.scenarios[]": [
+   "dict"
+  ],
+  "data.scenarios[].answers_checked": [
+   "int"
+  ],
+  "data.scenarios[].name": [
+   "str"
+  ],
+  "data.scenarios[].steps": [
+   "int"
+  ],
+  "data.scenarios[].title": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-catalogue/1 catalogue": {
   "": [
    "dict"

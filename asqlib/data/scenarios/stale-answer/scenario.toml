@@ -1,0 +1,30 @@
+title = "A question changed by hand after its answer: the answer is stale and counts for nothing"
+
+[[step]]
+run = ["ask", "--kind", "PIR", "--text", "Which hosts run the service?", "--why", "Blocks a plan.", "--asked-by", "hunt", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Two sites.", "--by", "A. Analyst", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["get", "ASQ-0001"]
+exit = 0
+contains = ["\"state\": \"answered\""]
+
+[[step]]
+edit = { file = "questions/ASQ-0001.json", old = "Blocks a plan.", new = "Blocks another plan." }
+
+[[step]]
+run = ["get", "ASQ-0001"]
+exit = 3
+notes = ["stale: the answer was written against a different version of the question"]
+contains = ["\"state\": \"open\""]
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 1
+
+[expect.states]
+ASQ-0001 = "open"

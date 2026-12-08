@@ -1,0 +1,25 @@
+title = "A reject without a reason is refused; with one it is a claim written in a file"
+
+[[step]]
+run = ["ask", "--kind", "RFI", "--text", "Is the rule in force?", "--why", "Blocks an order.", "--asked-by", "clear", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Yes.", "--by", "A. Analyst", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["reject", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03"]
+exit = 2
+
+[[step]]
+run = ["reject", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03", "--reason", "  "]
+exit = 2
+
+[[step]]
+run = ["reject", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-02-03", "--reason", "No evidence."]
+exit = 0
+notes = ["stated: this decision is a claim written in a file"]
+
+[expect.states]
+ASQ-0001 = "rejected-stated"

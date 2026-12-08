@@ -44,6 +44,8 @@ COMMANDS = (
      "example": ["gaps", "--as-of", "2026-12-01", "--json"]},
     {"name": "export", "emits": contract.ANSWER, "arguments": ["for", "as-of", "document"], "action_effect": "read-only",
      "example": ["export", "--for", "hunt", "--as-of", "2026-12-01", "--json"]},
+    {"name": "scenarios", "emits": contract.ANSWER, "arguments": [], "action_effect": "read-only",
+     "example": ["scenarios", "--json"]},
     # without --data these write nothing: they say what they would do (the example reads the shipped examples)
     {"name": "ask", "emits": contract.ANSWER,
      "arguments": ["kind", "text", "why", "priority", "due", "answerable-by", "asked-by", "blocks", "triage", "replaces",

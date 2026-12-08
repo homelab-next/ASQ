@@ -1,0 +1,4 @@
+{"schema": "asq-ask/1", "questions": [
+ {"kind": "RFI", "text": "Which hosts run the service?", "asked-by": "hunt", "why": "Blocks a plan.", "blocks": ["plans:P1", "plans:P2"]},
+ {"kind": "rfi", "text": "WHICH hosts   run the service?", "asked-by": "clear", "priority": "low", "blocks": ["plans:P2", "plans:P1"]}
+]}

@@ -1,0 +1,18 @@
+title = "A kind that is not in the list is kept as other with a note, never refused"
+
+[[step]]
+run = ["ask", "--kind", "HIR", "--text", "Is the spare building in scope?", "--why", "Blocks an order.", "--asked-by", "clear", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["get", "ASQ-0001", "--section", "gaps"]
+exit = 0
+contains = ["kind not in the known list, kept as other"]
+
+[[step]]
+run = ["list", "--kind", "other"]
+exit = 0
+contains = ["ASQ-0001"]
+
+[expect.states]
+ASQ-0001 = "open"

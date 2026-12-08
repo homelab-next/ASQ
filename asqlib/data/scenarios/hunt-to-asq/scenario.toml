@@ -1,0 +1,29 @@
+title = "A hunt question round-trips into ASQ, is answered and accepted, and the answer flows back"
+
+[[step]]
+run = ["collect", "@../../ask/hunt-questions.toml", "--catalogue", "@../../catalogues/hunt-example.json", "--catalogue", "@../../catalogues/harden-example.json", "--date", "2026-01-02"]
+exit = 0
+
+[[step]]
+run = ["assign", "ASQ-0001", "--to", "intel-desk", "--by", "A. Lead", "--date", "2026-01-08"]
+exit = 0
+
+[[step]]
+run = ["answer", "ASQ-0001", "--text", "Two sites run it.", "--by", "A. Analyst", "--date", "2026-01-20", "--evidence", "ledger line 14"]
+exit = 0
+
+[[step]]
+run = ["accept", "ASQ-0001", "--by", "B. Reviewer", "--date", "2026-01-21"]
+exit = 0
+notes = ["stated: this decision is a claim written in a file"]
+
+[[step]]
+run = ["export", "--for", "hunt", "--as-of", "2026-01-22"]
+exit = 0
+contains = ["Two sites run it.", "\"answer_status\": \"stated\"", "asq-context/1"]
+notes = ["stated: this decision is a claim written in a file"]
+
+[expect.states]
+ASQ-0001 = "accepted-stated"
+ASQ-0002 = "open"
+ASQ-0003 = "open"

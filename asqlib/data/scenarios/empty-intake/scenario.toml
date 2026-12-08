@@ -1,0 +1,20 @@
+title = "Nothing given, and a hand-off with no questions: said, nothing stored, never refused"
+
+[[step]]
+run = ["collect", "--date", "2026-02-01"]
+exit = 0
+notes = ["no file was given: nothing stored"]
+
+[[step]]
+run = ["collect", "@in/empty.json", "--date", "2026-02-01"]
+exit = 0
+notes = ["holds no question rows"]
+
+[[step]]
+run = ["list"]
+exit = 0
+contains = ["\"total\": 0"]
+
+[[step]]
+run = ["gaps"]
+exit = 0
