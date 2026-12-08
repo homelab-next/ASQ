@@ -8,8 +8,8 @@ import copy
 import hashlib
 import json
 import os
-import shutil
-import tempfile
+
+from .support import tmp as _made
 
 AS_OF = "2026-12-08"
 
@@ -23,11 +23,8 @@ def sha(value):
 
 
 def tmp(case):
-    """A fresh folder in shared memory, removed by its exact path when the test ends."""
-    base = "/dev/shm" if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK) else None
-    path = tempfile.mkdtemp(prefix="asq-lint-", dir=base)
-    case.addCleanup(shutil.rmtree, path, True)
-    return path
+    """A fresh folder from the suite's helper, removed by its exact path when the test ends."""
+    return str(_made(case))
 
 
 def fold(text):
