@@ -3,9 +3,8 @@ ASQ: Analytical Structured Questions — design of the first slices
 Date: 2026-12-07. Status: design for stages A and B. Package `asqlib`, command `asq`, token `asq`.
 Python 3.11+, standard library only. Apache-2.0.
 
-Sources: the shared contract (contract.md), the family conventions (family.md), the owner's earlier requirement and
-RFI formats (earlier-material.md), the settled decisions (owner-decisions.md), and the sibling design of LEARN
-(sibling-design-example.md). This design overrides the outline.
+Sources: the family's shared contract, the decisions in `docs/decisions.md` and the outline. This design overrides the
+outline; the decisions override this design.
 
 ## Intent
 
