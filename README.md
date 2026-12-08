@@ -1,6 +1,9 @@
 # ASQ
 
-ASQ: Analytical Structured Questions.
+ASQ: Analytical Structured Questions. A register of the questions we need answered and do not yet have answers to: priority
+intelligence requirements, critical information requirements, friendly force information requirements and requests for
+information. Each question says who asks, who may answer, what it blocks and how urgent it is. An answer is recorded with
+its provenance when one comes; an open question is the normal state, not a fault.
 
 **ASQ takes no action.** It keeps records and prints. An answer is a claim until a person accepts it, and even then
 `accepted-stated` is a claim written in a file by someone who typed a name: it is not an authenticated decision, and nothing is
