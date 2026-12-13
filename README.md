@@ -11,7 +11,6 @@ Apache-2.0. Python 3.11 or later, standard library only. Package `asqlib`, comma
 `accepted-stated` is a claim written in a file by someone who typed a name: it is not an authenticated decision, and nothing is
 done because of it.
 
-
 **Status: usable for exercises only. It has not been reviewed by a person.** Stages A and B of the design (`docs/design.md`, overridden
 where `docs/decisions.md` says so) are built: the four records, the `asq-ask/1` hand-off, intake (`ask`, `collect`), assignment,
 answers (a model's is always `suggested`), stated decisions, the `asq-context/1` hand-back (`export`), computed states with
