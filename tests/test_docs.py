@@ -6,8 +6,11 @@ import unittest
 from .support import REPO, run
 
 
+PAGES = ("README.md", "docs/usage.md")
+
+
 def commands():
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+    text = "\n".join((REPO / page).read_text(encoding="utf-8") for page in PAGES)
     for block in re.findall(r"```sh\n(.*?)```", text, re.S):
         for line in block.splitlines():
             if line.startswith("asq "):
@@ -27,7 +30,7 @@ class Readme(unittest.TestCase):
                 self.assertNotIn("Traceback", out + err)
 
     def test_the_readme_holds_no_machine_path(self):
-        text = (REPO / "README.md").read_text(encoding="utf-8")
+        text = "\n".join((REPO / page).read_text(encoding="utf-8") for page in PAGES)
         for pattern in ("/" + "home" + "/", "/" + "Users" + "/", r"/dev/shm", r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"):
             self.assertIsNone(re.search(pattern, text), pattern)
 
