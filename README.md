@@ -77,3 +77,5 @@ as context for the library that asked. See [the family page](https://github.com/
 - `docs/testing.md`: the tests
 
 Tests: `python3 -m unittest discover -t . -s tests`
+
+Before a push: `tools/check` (leak scan, copies, the suite); `tools/install-prepush-hook.sh` runs it on every push.
