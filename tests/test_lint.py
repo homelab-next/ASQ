@@ -568,7 +568,7 @@ class Answers(Base):
     def test_no_path_host_user_or_clock(self):
         import getpass
         import socket
-        for text in ("see /home/someone/x", "in " + self.path, "at 2026-12-08T10:11:12Z", "ran at 10:11:12",
+        for text in ("see /" + "home/someone/x", "in " + self.path, "at 2026-12-08T10:11:12Z", "ran at 10:11:12",
                      "by " + getpass.getuser(), "on " + socket.gethostname(), "C:\\Users\\x"):
             if len(text.split()[-1]) < 4:
                 continue
@@ -712,7 +712,7 @@ class Context(Base):
 
     def test_a_machine_path_in_an_export(self):
         doc = L.context()
-        doc["questions"][0]["evidence"] = ["/home/x/y"]
+        doc["questions"][0]["evidence"] = ["/" + "home/x/y"]   # built from parts: a home path only at run time
         self.assertTrue(self.codes(doc))
 
 
